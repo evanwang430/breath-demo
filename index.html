@@ -430,9 +430,6 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 .kiosk{position:absolute;inset:0;z-index:60;background:#000;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;cursor:pointer}
 .kiosk.on{opacity:1;visibility:visible}
 .kiosk video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.kiosk .kh{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);margin:0;padding:10px 20px;border-radius:22px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#FAEEDA;font-size:15px;white-space:nowrap;animation:kh 2.4s ease-in-out infinite;pointer-events:none}
-@keyframes kh{50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.kiosk .kh{animation:none}}
 .sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:20;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 .sheet.on{opacity:1;visibility:visible}
 .sheet>div{width:100%;background:#1a1a1a;border-radius:22px 22px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:8px}
@@ -444,7 +441,7 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 .lock .clock{font-size:84px;font-weight:700;line-height:1}
 .note{margin-top:110px;width:100%;background:#2a2a2a;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px}
 </style>
-<div class="kiosk" id="kiosk" aria-hidden="true"><video id="kv" src="app-demo.mp4" poster="app-demo-poster.jpg" muted playsinline loop preload="auto" aria-label="App 功能演示影片"></video><p class="kh">輕觸畫面，開始體驗</p></div>
+<div class="kiosk" id="kiosk" aria-hidden="true"><video id="kv" src="app-demo.mp4" poster="app-demo-poster.jpg" muted playsinline loop preload="auto" aria-label="App 功能演示影片"></video></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div><h3 id="shT"></h3><div id="shO" style="display:flex;flex-direction:column;gap:8px"></div><button class="btn sec" id="shC">取消</button></div></div>
 <div class="lock" id="lock" role="dialog" aria-label="鎖定畫面通知預覽"><div style="color:#d0d0d0;font-size:17px" id="lkDate"></div><div class="clock" id="lkTime"></div>
   <div class="note"><div style="display:flex;justify-content:space-between;font-size:13px;color:#d0d0d0"><span><i class="dot"></i> 日常</span><span style="color:var(--mute)">現在</span></div><b id="lkText"></b><span class="lbl" id="lkSub"></span>
@@ -487,7 +484,7 @@ let A=null,G=null,sea=null,amb=null,nb=0;
 
 /* 畫面與分頁 */
 const TABS=['home','report','people','settings'];
-function show_(id){setTimeout(()=>{try{kArm()}catch(e){}},0);document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+function show_(id){setTimeout(()=>{try{kArm()}catch(e){}try{theme()}catch(e){}},0);document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
  const tab=TABS.includes(id);$('tabs').classList.toggle('off',!tab);document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(id!=='breath')stopAudio();const s=$(id);s.scrollTop=0;render()}
 function go(id){stack.push(id);show_(id)}
@@ -685,6 +682,14 @@ function gallery(info){const mo=info&&info.mo||[],ph=info&&info.ph||[];if(!mo.le
   :`<figure>${art(it.h,it.n,i)}<span class="tag">插畫</span><figcaption><small>${esc(it.h)}</small>${esc(it.n)}</figcaption></figure>`).join('')}
 const mins=h=>+h.slice(0,2)*60+ +h.slice(3,5);
 
+/* Android 狀態列顏色跟著目前畫面 */
+const tm=document.querySelector('meta[name=theme-color]');
+function theme(){let c='#0e0e0e';const k=$('kiosk');
+ if(k&&k.classList.contains('on'))c='#000000';
+ else{const sc=document.querySelector('.scr.on');if(sc&&sc.id==='breath'&&typeof pal!=='undefined'&&pal)c=pal.s[0];
+  else if(sc){const b=getComputedStyle(sc).backgroundColor;if(b&&b!=='rgba(0, 0, 0, 0)')c=b}}
+ tm&&tm.setAttribute('content',c)}
+
 /* 影片展示模式 */
 const KK='rehabKiosk';let kOn=false,kTimer=null;try{kOn=localStorage.getItem(KK)==='1'}catch(e){}
 const kv=$('kv'),kEl=$('kiosk');
@@ -693,8 +698,8 @@ function kArm(){clearTimeout(kTimer);if(kOn&&!kEl.classList.contains('on'))kTime
 function kPlay(){if(!kOn)return;clearTimeout(kTimer);
  try{stopAudio()}catch(e){}try{clearTimeout(callT);clearInterval(callT)}catch(e){}try{if(writing)writing.abort()}catch(e){}
  $('sheet').classList.remove('on');$('lock').classList.remove('on');vis&&$('ctl')&&vis(false);
- tab('home');kEl.classList.add('on');kEl.setAttribute('aria-hidden','false');try{kv.currentTime=0}catch(e){}const p=kv.play();p&&p.catch(()=>{})}
-function kStop(){kEl.classList.remove('on');kEl.setAttribute('aria-hidden','true');kv.pause();kArm()}
+ tab('home');kEl.classList.add('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','false');try{kv.currentTime=0}catch(e){}const p=kv.play();p&&p.catch(()=>{})}
+function kStop(){kEl.classList.remove('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','true');kv.pause();kArm()}
 function kPaint(){$('sKioskV').textContent=kOn?'開啟中':'關閉';$('sKioskOff').hidden=!kOn}
 kEl.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();kStop()});
 ['pointerdown','touchstart','keydown','input','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(!kEl.classList.contains('on'))kArm()},{capture:true,passive:true}));
