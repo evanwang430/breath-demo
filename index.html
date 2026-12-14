@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="呼吸">
+<meta name="theme-color" content="#0e0e0e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>一日回顧 呼吸展示</title>
+<meta name="claude:search" content="手機 App 的互動展示原型，四個分頁都能操作：首頁、報告、聯絡人、設定。從身體狀態趨勢進入一日回顧，選一個今天的時刻，跟著漸層海浪呼吸並聽背景音；完成兩次呼吸後才能像限時動態一樣前往下一個時刻。可調整吸氣與吐氣秒數、管理聯絡人、設定到院提醒與安全網。深色夢幻漸層的手機介面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/*
+VOICE: 安靜、溫柔，像睡前把燈調暗
+IDEA: 一支真的可以操作的復元 App，回顧今天再陪你呼吸
+PICTURE: 全螢幕漸層海浪，吸氣漲滿、吐氣退去
+COLOUR and TYPE: 深夜底 #0e0e0e；三個情境各一組夢幻漸層；宙黑體不可用時以 Noto Sans TC
+LAYOUT: 手機全螢幕；電腦上置中成手機大小
+*/
+:root{color-scheme:dark;--bg:#0e0e0e;--card:#1e1e1e;--ink:#fff;--mute:#a8a8a8;--mint:#50e3b4;--cream:#FAEEDA;--amber:#ffb700;--red:#ff6b75}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.55 "宙黑體","ZevHeiTC-N","Noto Sans TC","PingFang TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{position:relative;width:100%;height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg)}
+@media (min-width:520px){body{display:grid;place-items:center;background:#1a1a1a}.app{width:402px;height:min(874px,96dvh);border-radius:44px;box-shadow:0 0 0 10px #050505}}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 24px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;overflow-y:auto;background:var(--bg)}
+.scr.on{opacity:1;visibility:visible}
+.scr.tab{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
+h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.small{font-size:12px;color:var(--mute);margin:0}
+.card{background:var(--card);border-radius:18px;padding:16px;border:0;text-align:left;width:100%;display:block}
+.tap{cursor:pointer}.tap:active{transform:scale(.985)}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.lbl{font-size:13px;color:var(--mute)}
+.big{font-size:22px;font-weight:700}
+.h3{font-weight:500;font-size:16px;margin:0 0 6px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:20px;padding:6px 14px;font-size:13px;color:#d0d0d0;align-self:flex-start}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);display:inline-block}
+.nav{display:flex;align-items:center;min-height:44px;margin-bottom:-4px}
+.back{width:44px;height:44px;border:0;background:none;font-size:28px;color:var(--mint);cursor:pointer;margin-left:-10px;line-height:1}
+.nav b{flex:1;text-align:center;font-weight:500;margin-right:34px}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:10px;background:var(--card);border:0;border-radius:14px;min-height:52px;padding:0 16px;width:100%;text-align:left;cursor:pointer}
+.li b{flex:1;font-weight:400;font-size:15px}.li span{font-size:13px;color:var(--mute)}.li::after{content:"›";color:#6e6e6e;font-size:20px}
+.li.nochev::after{content:none}
+.sw{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;border:0;width:100%;text-align:left;cursor:pointer}
+.sw div{flex:1}.sw b{display:block;font-weight:500;font-size:15px}.sw small{font-size:12px;color:var(--mute)}
+.sw i{flex:none;width:50px;height:30px;border-radius:15px;background:#3a3a3a;position:relative;transition:background .2s}
+.sw i::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true] i{background:var(--mint)}.sw[aria-checked=true] i::after{transform:translateX(20px)}
+.btn{min-height:50px;border:0;border-radius:25px;background:var(--mint);color:#0e0e0e;font-weight:500;width:100%;cursor:pointer}
+.btn.sec{background:#2a2a2a;color:#fff}.btn.danger{background:none;color:var(--red)}
+.toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);transform:translateX(-50%);background:#2a2a2a;border-radius:20px;padding:8px 16px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:30}
+.toast.on{opacity:1}
+</style>
+<div class="app" id="app">
+
+<style>
+.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;background:#161616;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);z-index:10;transition:transform .3s}
+.tabs.off{transform:translateY(110%)}
+.tabs button{flex:1;border:0;background:none;font-size:11px;color:#8e8e8e;min-height:56px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=page]{color:var(--mint)}
+.trend svg{width:100%;height:80px;display:block;margin:6px 0}
+.times{display:flex;justify-content:space-between;font-size:12px;color:#8e8e8e}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#4a90e2"/><stop offset=".5" stop-color="#ffb700"/><stop offset="1" stop-color="#50e3b4"/></linearGradient>
+<g id="tline"><path d="M4 60C70 60 110 12 170 14C220 16 240 58 316 54" fill="none" stroke="url(#tg)" stroke-width="5" stroke-linecap="round"/></g></defs></svg>
+
+<section class="scr tab on" id="home" aria-label="首頁">
+  <div><h1 id="greet">晚安</h1><p class="sub">今天也慢慢來就好</p></div>
+  <span class="pill"><i class="dot"></i>手錶已連線・電量 78%</span>
+  <div class="card wk" aria-label="這週的日記">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:500">這週的日記</b>
+      <span><button class="wkn" id="wkPrev" aria-label="上一週">‹</button><span id="wkLbl" class="lbl" style="font-size:13px"></span><button class="wkn" id="wkNext" aria-label="下一週">›</button></span></div>
+    <div class="wkd" id="wkDays"></div>
+  </div>
+  <button class="card tap trend" data-review aria-label="今天的身體狀態趨勢，點一下進入一日回顧">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:500">今天的身體狀態趨勢</b><span style="font-size:13px;color:var(--mint)">一日回顧 ›</span></div>
+    <svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true"><use href="#tline"/></svg>
+    <div class="times"><span>早上</span><span>中午</span><span>下午</span><span>晚上</span></div>
+    <p class="sub" style="font-size:13px;margin-top:8px">下午比較緊繃，晚上回到平穩。</p>
+  </button>
+  <button class="card tap" data-go="sleep"><div style="display:flex;justify-content:space-between"><span class="lbl">昨晚的睡眠</span><span class="lbl">›</span></div>
+    <div class="row" style="margin-top:6px"><div><div class="lbl">睡著</div><div class="big">00:10</div></div><div><div class="lbl">醒來</div><div class="big">07:05</div></div><div><div class="lbl">總共</div><div style="font-size:16px;font-weight:500;margin-top:6px">大約 7 小時</div></div></div></button>
+  <div class="row">
+    <button class="card tap" id="toBreath"><i class="dot" style="background:#8E5CBC;width:12px;height:12px;margin-bottom:8px"></i><b style="font-weight:500;display:block">呼吸練習</b><span class="lbl" style="font-size:12px">跟著海浪慢慢呼吸</span></button>
+    <button class="card tap" data-go="remind"><div class="lbl">下次見面</div><div class="big">12/17</div><div class="lbl" style="font-size:12px">星期四</div></button>
+  </div>
+  <p class="small">展示用的範例資料</p>
+</section>
+
+<style>
+.bars{display:flex;align-items:flex-end;gap:10px;height:110px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:12px;color:var(--mute)}
+.bars i{width:100%;border-radius:8px;background:var(--mint);opacity:.75}
+.week{position:relative;height:var(--h,150px);margin-top:10px}
+.week .g{position:absolute;left:44px;right:0;height:1px;background:#333}.week .g span{position:absolute;left:-44px;top:-9px;font-size:11px;color:#8e8e8e}
+.week .b{position:absolute;width:14px;border-radius:7px;background:var(--amber);opacity:.5}.week .b.today{opacity:1}
+.week .d{position:absolute;bottom:-20px;font-size:12px;color:var(--mute)}
+.ex{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #2a2a2a}.ex:first-of-type{border:0}
+.ex b{font-weight:500}.ex div{flex:1}.ex small{display:block;font-size:12px;color:var(--mute)}
+.ico{width:40px;height:40px;border-radius:50%;background:#3a2e10;display:grid;place-items:center;color:var(--amber);flex:none}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<section class="scr tab" id="report" aria-label="報告">
+  <h1>報告</h1>
+  <button class="card tap trend" data-review><div style="display:flex;justify-content:space-between"><b style="font-weight:500">今天的身體狀態趨勢</b><span style="font-size:13px;color:var(--mint)">一日回顧 ›</span></div>
+    <svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true"><use href="#tline"/></svg>
+    <div class="times"><span>早上</span><span>中午</span><span>下午</span><span>晚上</span></div>
+    <p class="sub" style="font-size:13px;margin-top:8px">下午比較緊繃，晚上回到平穩。</p></button>
+  <button class="card tap" data-go="sleep"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">一週作息</b><span class="lbl">›</span></div><div class="week" style="--h:120px" data-week></div><div style="height:22px"></div></button>
+  <div class="card"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">這週的運動</b><span style="font-size:13px;color:var(--amber)">共 3 次・98 分鐘</span></div><div id="exList" style="margin-top:6px"></div>
+    <p class="small" style="margin-top:6px">在手錶上結束運動後，紀錄會自動同步到這裡。</p></div>
+  <div class="card"><b style="font-weight:500">昨天的記錄</b><div id="logList" style="margin-top:6px"></div><p class="small">睡前不顯示當天的「想用」記錄，隔天白天才會出現。</p></div>
+</section>
+
+<section class="scr" id="sleep" aria-label="睡眠">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>睡眠</b></div>
+  <div class="card"><div class="lbl">昨晚的睡眠</div><div class="row" style="margin-top:6px"><div><div class="lbl">睡著</div><div class="big">00:10</div></div><div><div class="lbl">醒來</div><div class="big">07:05</div></div><div><div class="lbl">總共</div><div style="font-size:16px;font-weight:500;margin-top:6px">大約 7 小時</div></div></div></div>
+  <div class="card"><b style="font-weight:500">一週作息</b><div class="week" style="--h:220px" data-week></div><div style="height:22px"></div></div>
+  <div class="card"><b style="font-weight:500">平常的作息</b><p class="sub" style="color:#d0d0d0;margin-top:4px">大約 00:45 睡著，07:20 醒來</p></div>
+  <p class="small">時間是手錶的估計值，可能會差一些。躺著沒睡著時，也可能被算成睡著。</p>
+</section>
+
+<style>
+.ct{display:flex;align-items:center;gap:12px}
+.ord{width:26px;height:26px;border-radius:50%;background:var(--mint);color:#0e0e0e;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none}
+.ct .who{flex:1;text-align:left}.ct .who small{display:block;font-size:12px;color:var(--mute)}
+.mv{width:44px;height:44px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer;flex:none}
+.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:13px;color:var(--mute)}
+.field input{background:#1e1e1e;border:1px solid #333;border-radius:12px;min-height:48px;padding:0 14px;font-size:16px;-webkit-user-select:text;user-select:text}
+.err{color:var(--red);font-size:13px;min-height:18px;margin:0}
+</style>
+<section class="scr tab" id="people" aria-label="聯絡人">
+  <h1>聯絡人</h1>
+  <div class="card" style="background:#13261f"><p class="sub" style="color:#d0d0d0;font-size:13px">身體出狀況而你沒有回應時，手錶會依順位通知安全網聯絡人並傳送你的位置。你也可以讓他們在你想有人陪時收到通知。</p></div>
+  <div id="pList" class="list"></div>
+  <button class="btn sec" data-go="add">＋ 新增聯絡人</button>
+  <p class="small" id="pNote"></p>
+</section>
+
+<style>
+#chat{padding:0;gap:0;overflow:hidden}
+.chead{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px 10px;border-bottom:1px solid #222;background:var(--bg)}
+.chead .who{flex:1;cursor:pointer;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;min-height:44px}
+.chead .who small{display:block;font-size:12px;color:var(--mute)}
+.info{width:44px;height:44px;border:0;background:none;cursor:pointer;color:#fff;display:grid;place-items:center}
+.info svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.msgs{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:6px;-webkit-user-select:text;user-select:text}
+.msg{max-width:76%;padding:9px 14px;border-radius:20px;font-size:15px;line-height:1.45;word-break:break-word;animation:pop .25s ease-out}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,#6A4E9A,#C05E94);border-bottom-right-radius:6px}
+.msg.them{align-self:flex-start;background:#262626;border-bottom-left-radius:6px}
+.stamp{align-self:center;font-size:12px;color:#777;margin:8px 0 2px}
+.seen{align-self:flex-end;font-size:11px;color:#777;margin-top:-2px}
+.typing{align-self:flex-start;background:#262626;border-radius:20px;padding:12px 16px;display:flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:#999;animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(.92);opacity:0}}@keyframes blink{50%{opacity:.3}}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;border:1px solid #3a3a3a;background:none;border-radius:18px;padding:0 14px;min-height:36px;font-size:14px;cursor:pointer;white-space:nowrap}
+.comp{display:flex;gap:8px;align-items:center;padding:6px 12px calc(env(safe-area-inset-bottom) + 10px)}
+.comp input{flex:1;min-height:44px;border-radius:22px;border:1px solid #333;background:#1a1a1a;padding:0 16px;font-size:16px;-webkit-user-select:text;user-select:text}
+.comp button{border:0;background:none;color:#b98cf5;font-weight:500;min-height:44px;padding:0 8px;cursor:pointer}
+.pend{margin:10px 14px 0;font-size:13px;color:var(--amber);text-align:center}
+</style>
+<section class="scr" id="chat" aria-label="訊息">
+  <div class="chead"><button class="back" data-back aria-label="返回">‹</button>
+    <button class="who" id="chWho" aria-label="聯絡人設定"><span class="av" id="chAv" style="width:36px;height:36px;font-size:15px"></span><span><b id="chName" style="font-weight:500"></b><small id="chSub"></small></span></button>
+    <button class="info" id="chCall" aria-label="打電話"><svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button>
+    <button class="info" id="chInfo" aria-label="聯絡人設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg></button></div>
+  <p class="pend" id="chPend"></p>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form class="comp" id="comp"><input id="chIn" placeholder="傳訊息…" autocomplete="off" aria-label="訊息"><button type="submit">傳送</button></form>
+</section>
+
+<style>
+#call{background:radial-gradient(120% 80% at 50% 0%,#3A2F66,#15132b 60%,#0b0a18);align-items:center;justify-content:space-between;padding-top:calc(env(safe-area-inset-top) + 70px);padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}
+#call .av{width:110px;height:110px;font-size:44px}
+.ring{animation:ring 1.6s ease-out infinite}@keyframes ring{0%{box-shadow:0 0 0 0 rgba(185,140,245,.5)}100%{box-shadow:0 0 0 28px rgba(185,140,245,0)}}
+.cbtns{display:flex;gap:28px;justify-content:center}
+.cb{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#d0d0d0;border:0;background:none;cursor:pointer}
+.cb i{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.cb[aria-pressed=true] i{background:#fff;color:#15132b}
+.cb svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hang i{background:#ff3b46}.hang svg{transform:rotate(135deg)}
+.callrec{align-self:center;display:flex;align-items:center;gap:8px;background:#1b1838;border-radius:16px;padding:8px 14px;font-size:13px;color:#d9d2e6;margin:6px 0}
+.callrec svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+</style>
+<section class="scr" id="call" aria-label="通話">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px"><span class="av ring" id="clAv"></span><b id="clName" style="font-size:28px;font-weight:500"></b><span id="clSt" class="lbl" style="font-size:16px" aria-live="polite"></span></div>
+  <div style="display:flex;flex-direction:column;gap:36px">
+    <div class="cbtns"><button class="cb" id="clMute" aria-pressed="false"><i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>靜音</button>
+      <button class="cb" id="clSpk" aria-pressed="false"><i><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></i>擴音</button></div>
+    <div class="cbtns"><button class="cb hang" id="clEnd" aria-label="結束通話"><i><svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></i>結束</button></div>
+  </div>
+</section>
+
+<section class="scr" id="person" aria-label="聯絡人設定">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b id="pdName">聯絡人設定</b></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0"><div class="av" id="pdAv" style="width:72px;height:72px;font-size:28px"></div><b id="pdName2" style="font-size:22px"></b><span class="lbl" id="pdOrd"></span></div>
+  <div class="list"><div class="li nochev"><b>關係</b><span id="pdRel"></span></div><div class="li nochev"><b>電話</b><span id="pdTel"></span></div><div class="li nochev"><b>狀態</b><span id="pdSt"></span></div></div>
+  <p class="lbl" style="margin:6px 0 -6px">會收到的通知</p>
+  <button class="sw" role="switch" id="pdSafe"><div><b>安全網通知</b><small>緊急時收到你的位置</small></div><i></i></button>
+  <button class="sw" role="switch" id="pdComp"><div><b>想有人陪的通知</b><small>你按「找人陪」時收到</small></div><i></i></button>
+  <button class="btn sec" id="pdTest">傳送測試通知</button>
+  <button class="btn danger" id="pdDel">移除聯絡人</button>
+</section>
+
+<section class="scr" id="add" aria-label="新增聯絡人">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>新增聯絡人</b></div>
+  <form id="addForm" style="display:flex;flex-direction:column;gap:14px">
+    <div class="field"><label for="fName">名稱</label><input id="fName" placeholder="媽媽" autocomplete="off"></div>
+    <div class="field"><label for="fRel">關係</label><input id="fRel" placeholder="家人、朋友、個管師" autocomplete="off"></div>
+    <div class="field"><label for="fTel">電話</label><input id="fTel" placeholder="0912345678" inputmode="tel" autocomplete="off"></div>
+    <button type="button" class="sw" role="switch" aria-checked="true" id="fSafe"><div><b>安全網通知</b><small>緊急時收到你的位置</small></div><i></i></button>
+    <button type="button" class="sw" role="switch" aria-checked="true" id="fComp"><div><b>想有人陪的通知</b><small>你按「找人陪」時收到</small></div><i></i></button>
+    <p class="small">對方會收到一則簡訊，只說是「緊急時的聯絡人」，同意後才會生效。</p>
+    <p class="err" id="fErr" role="alert"></p>
+    <button class="btn" type="submit">儲存</button>
+  </form>
+</section>
+
+<section class="scr tab" id="settings" aria-label="設定">
+  <h1>設定</h1>
+  <div class="list">
+    <button class="li" id="sWatch"><b>手錶</b><span>已連線・78%</span></button>
+    <button class="li" data-go="remind"><b>到院提醒</b><span id="sRemind"></span></button>
+    <button class="li" id="sReview"><b>一日回顧時間</b><span id="sReviewV"></span></button>
+    <button class="li" data-go="rhythm"><b>呼吸節奏</b><span id="sRhythm"></span></button>
+    <button class="li" data-go="safety"><b>安全網</b><span>已開啟</span></button>
+    <button class="li" data-go="privacy"><b>資料與隱私</b><span></span></button>
+  </div>
+  <button class="sw" role="switch" data-set="nudge"><div><b>輕震邀請</b><small>身體變化明顯時邀請你呼吸，一天最多一次</small></div><i></i></button>
+  <button class="sw" role="switch" data-set="dim"><div><b>晚上自動變暗</b><small>一日回顧時，手錶改成暗暖色</small></div><i></i></button>
+  <button class="btn sec" id="sReset">重設展示資料</button>
+</section>
+
+<section class="scr" id="remind" aria-label="到院提醒">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>到院提醒</b></div>
+  <button class="sw" role="switch" data-set="remind"><div><b>到院提醒</b><small>時間到時，手錶和手機都會提醒你</small></div><i></i></button>
+  <div class="list">
+    <button class="li" id="rDay"><b>提醒日</b><span id="rDayV"></span></button>
+    <button class="li" id="rTime"><b>提醒時間</b><span id="rTimeV"></span></button>
+    <button class="li" id="rSnooze"><b>稍後提醒</b><span id="rSnoozeV"></span></button>
+    <button class="li" id="rText"><b>顯示文字</b><span id="rTextV"></span></button>
+  </div>
+  <p class="small">通知只會顯示你選的文字，不會寫醫院或藥物。手錶不會記錄你有沒有去。</p>
+  <button class="btn sec" id="rPreview">預覽鎖定畫面通知</button>
+</section>
+
+<section class="scr" id="rhythm" aria-label="呼吸節奏">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>呼吸節奏</b></div>
+  <p class="sub">手機的呼吸練習會用這個節奏。手錶維持吸 5 秒、吐 5 秒。</p>
+  <div class="ctl2" style="display:flex;flex-direction:column;gap:10px"></div>
+  <p class="small" id="rhWarn"></p>
+  <button class="btn" id="rhTry">用這個節奏試一次</button>
+</section>
+
+<style>.flow{display:flex;flex-direction:column;gap:4px}.flow b{font-weight:500}.flow p{margin:0;font-size:14px;color:#d0d0d0}</style>
+<section class="scr" id="safety" aria-label="安全網">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>安全網</b></div>
+  <div class="card flow"><b>過量</b><span class="lbl">血氧低、心率慢、長時間不動</span><p>1　問你「你還好嗎？」</p><p>2　沒回應，倒數後依序通知兩位聯絡人</p><p style="color:var(--red)">3　都沒有確認，撥打 119</p></div>
+  <div class="card flow"><b>心率關心</b><span class="lbl">沒在動，心率卻一直偏高</span><p>1　問你「身體還好嗎？」</p><p>2　沒回應，依序通知兩位聯絡人</p><p style="color:var(--mint)">不會自動撥 119，你可以自己按</p></div>
+  <div class="card flow"><b>量不到脈搏</b><span class="lbl">戴著手錶、長時間不動</span><p>1　問你「你還好嗎？」</p><p>2　沒回應，依序通知兩位聯絡人</p><p style="color:var(--mint)">不會自動撥 119</p></div>
+  <div class="list"><button class="li" data-go="people"><b>通知順位</b><span id="sfOrder"></span></button><div class="li nochev"><b>倒數秒數</b><span>30 秒（示意）</span></div></div>
+  <div class="card flow"><b>119 預錄語音</b><p>「這支手錶的配戴者可能需要協助。呼吸可能變慢、沒有反應。位置已經傳送。」</p></div>
+  <p class="small" style="color:var(--amber)">倒數秒數與觸發門檻需由臨床專業決定。手錶量不到高體溫，也不能判斷是否中毒。</p>
+</section>
+
+<section class="scr" id="privacy" aria-label="資料與隱私">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>資料與隱私</b></div>
+  <div class="card flow"><b>資料歸你所有</b><p>不會主動提供給司法、警政或衛政單位。</p></div>
+  <div class="card flow"><b>手錶上不存用藥資訊</b><p>手錶與 App 只存功能設定，不存藥物名稱或分組。遺失時無法推得你使用什麼。</p></div>
+  <div class="card flow"><b>分享給醫療人員</b><p>預設不分享。需要時，由你選擇傳一頁摘要。</p></div>
+</section>
+
+<style>
+.scene{border:0;border-radius:16px;padding:14px 16px;text-align:left;color:var(--cream);cursor:pointer;width:100%;min-height:64px}
+.scene small{display:block;font-size:12px;opacity:.85}.scene span{font-size:18px;font-weight:500}
+.scene.done span::after{content:" ✓";font-size:14px}
+.scene{position:relative}.rm{position:absolute;right:6px;top:6px;width:36px;height:36px;display:grid;place-items:center;font-style:normal;font-size:20px;opacity:.8}
+.wk{display:flex;flex-direction:column;gap:12px}
+.wkn{background:none;border:0;color:var(--cream);font-size:20px;width:36px;height:36px;cursor:pointer}.wkn:disabled{opacity:.25;cursor:default}
+.wkd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wkd button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:6px 0;border:0;border-radius:14px;background:none;color:var(--cream);cursor:pointer}
+.wkd button small{font-size:12px;color:var(--mute)}.wkd button b{font-weight:500;font-size:17px}
+.wkd button i{width:6px;height:6px;border-radius:50%;background:transparent}.wkd button.has i{background:var(--mint)}
+.wkd button.now{background:rgba(250,238,218,.14)}.wkd button.now small{color:var(--cream)}
+.wkd button:disabled{opacity:.3;cursor:default}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}.gal::-webkit-scrollbar{display:none}
+.gal figure{flex:0 0 72%;margin:0;scroll-snap-align:start;border-radius:18px;overflow:hidden;position:relative;aspect-ratio:4/3;background:#211f3a}
+.gal figure svg,.gal figure img{width:100%;height:100%;display:block;object-fit:cover}
+.gal figure::after{content:'';position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,rgba(10,8,30,.55));pointer-events:none}
+.gal figcaption{position:absolute;z-index:1;left:12px;bottom:10px;right:12px;font-size:13px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.gal figcaption small{opacity:.8;margin-right:6px}
+.gal .tag{position:absolute;right:8px;top:8px;font-size:11px;padding:3px 8px;border-radius:10px;background:rgba(0,0,0,.35);color:#fff}
+.ddm{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#1d1b34;color:var(--cream)}.ddm small{color:var(--mute);width:44px}
+.addm{border:1.5px dashed rgba(250,238,218,.45);background:none;color:var(--cream);border-radius:16px;min-height:56px;font-size:16px;cursor:pointer;width:100%}
+</style>
+<section class="scr" id="review" aria-label="一日回顧" style="background:#15132b">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>一日回顧</b></div>
+  <div class="card trend" style="background:#211f3a"><b style="font-weight:500">今天的身體狀態趨勢</b>
+    <svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true"><use href="#tline"/></svg>
+    <div class="times"><span>早上</span><span>中午</span><span>下午</span><span>晚上</span></div>
+    <p class="sub" style="font-size:13px;margin-top:8px;color:#cfc9dc">下午比較緊繃，晚上回到平穩。</p></div>
+  <p style="margin:4px 0 -4px;color:#d9d2e6;font-size:15px">選一個時刻，開始呼吸</p>
+  <div id="scenes" style="display:flex;flex-direction:column;gap:10px"></div>
+  <button class="addm" data-go="addm">＋ 新增今天的時刻</button>
+  <div class="card" id="diaryCard" hidden style="background:#211f3a"><b style="font-weight:500;color:var(--cream)">今天的日記</b><p id="diaryTxt" style="margin:6px 0 0;font-size:14px;color:#d9d2e6;white-space:pre-wrap;line-height:1.7"></p></div>
+  <button class="card tap" data-go="todo" style="background:rgba(250,238,218,.1);color:var(--cream)">明天的一件小事 <span style="float:right" id="todoPick">›</span></button>
+  <button class="btn sec" id="company" style="background:rgba(250,238,218,.1);color:var(--cream)">今天不太好，想找人陪</button>
+</section>
+
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #4a4566;background:none;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--cream);color:#15132b;border-color:var(--cream)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:3/4;background:#211f3a}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph input{position:absolute;left:6px;bottom:6px;right:6px;width:calc(100% - 12px);min-height:30px;border:0;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;text-align:center;padding:0 6px}
+.ph .x{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+.pick{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;border:1.5px dashed rgba(250,238,218,.45);color:var(--cream);cursor:pointer}
+#diaryOut{white-space:pre-wrap;line-height:1.8;font-size:16px;color:var(--cream);margin:0}
+</style>
+<section class="scr" id="dday" aria-label="那一天的日記" style="background:#15132b">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b id="ddT"></b></div>
+  <div class="card" style="background:linear-gradient(160deg,#2B1F4F,#6A3F90 60%,#F08CAA);min-height:96px"><div class="lbl" id="ddW" style="color:#f3e6f0"></div><div id="ddMood" style="font-size:20px;margin-top:6px;color:#fff"></div></div>
+  <div class="gal" id="ddGal" aria-label="那天的畫面"></div>
+  <div id="ddMoments" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="card" style="background:#211f3a"><b style="font-weight:500;color:var(--cream)">那天的日記</b><p id="ddTxt" style="margin:8px 0 0;font-size:15px;color:#d9d2e6;white-space:pre-wrap;line-height:1.8"></p></div>
+  <button class="btn" id="ddGo" hidden>去一日回顧，寫今天的日記</button>
+  <p class="small" id="ddNote"></p>
+</section>
+
+<section class="scr" id="addm" aria-label="新增今天的時刻" style="background:#15132b">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>新增今天的時刻</b></div>
+  <form id="mForm" style="display:flex;flex-direction:column;gap:16px">
+    <div class="field"><label for="mTime">什麼時候</label><input id="mTime" type="time" required></div>
+    <div class="field"><label for="mName">發生了什麼</label><input id="mName" maxlength="20" placeholder="在公園看到一隻貓" autocomplete="off"></div>
+    <div class="field"><label>那時候的聲音</label><div class="chips" id="mSnd"><button type="button" aria-pressed="true" data-v="0">鳥聲</button><button type="button" aria-pressed="false" data-v="1">人聲</button><button type="button" aria-pressed="false" data-v="2">風聲</button></div></div>
+    <p class="small">回顧時會用海浪聲當底，再加上你選的聲音。</p>
+    <p class="err" id="mErr" role="alert"></p>
+    <button class="btn" type="submit">加入回顧</button>
+  </form>
+</section>
+
+<section class="scr" id="photos" aria-label="今天的照片" style="background:#15132b">
+  <div class="nav"><button class="back" id="phBack" aria-label="返回">‹</button><b>今天的照片</b></div>
+  <p class="sub" style="color:#d9d2e6">選幾張今天拍的照片。會依拍攝時間排好，幫你寫一段今天的日記。</p>
+  <label class="pick" for="phIn">＋ 新增今天的照片</label><input id="phIn" type="file" accept="image/*" multiple hidden>
+  <div class="pgrid" id="pgrid"></div>
+  <p class="small" id="phNote"></p>
+  <button class="btn" id="writeBtn">寫今天的日記</button>
+  <div class="card" id="diaryBox" hidden style="background:#211f3a"><p id="diaryOut" aria-live="polite"></p><p class="small" id="diaryMeta" style="margin-top:10px"></p></div>
+  <div class="row" id="diaryAct" hidden><button class="btn sec" id="rewrite">重新寫</button><button class="btn" id="keepDiary">收下這篇</button></div>
+  <button class="btn sec" id="skipPh" style="background:none">先跳過</button>
+</section>
+
+<section class="scr" id="todo" aria-label="明天的一件小事" style="background:#15132b">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>明天的一件小事</b></div>
+  <p class="sub" style="color:#d9d2e6">選一件就好，也可以跳過。</p>
+  <div id="todos" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<style>
+#breath{padding:0;overflow:hidden;gap:0}
+#wave{position:absolute;inset:0;width:100%;height:100%}
+.bt{position:relative;padding:calc(env(safe-area-inset-top) + 14px) 20px 0;color:var(--cream);pointer-events:none}
+.segs{display:flex;gap:5px;margin-bottom:14px}.segs div{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}.segs i{display:block;height:100%;width:0;background:#fff}
+.bt h2{font-size:26px;margin:0 0 6px;font-weight:700}.bt p{margin:0;font-size:13px}
+#hint{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:22px;color:var(--cream);pointer-events:none}
+#guide{position:absolute;left:32px;right:32px;top:calc(45% + 40px);text-align:center;font-size:16px;line-height:1.6;color:rgba(250,238,218,.85);pointer-events:none;transition:opacity .8s;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#warn{position:absolute;left:0;right:0;top:52%;text-align:center;font-size:13px;color:var(--cream);pointer-events:none}
+#gate{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 40px);border:0;border-radius:26px;min-height:52px;padding:0 22px;font-size:16px;color:var(--cream);background:transparent;white-space:nowrap;transition:background .3s,opacity .3s}
+#gate.open{background:#1b1838;cursor:pointer}
+.ctl{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:10px;transition:opacity .3s}
+.ctl.off{opacity:0;pointer-events:none}
+.sl{position:relative;height:48px;border-radius:24px;background:rgba(255,255,255,.45);overflow:hidden;touch-action:none;cursor:ew-resize}
+.ctl2 .sl{background:#8f8aa6}
+.sl i{position:absolute;left:0;top:0;bottom:0;background:#fff;border-radius:24px;transition:width .12s}
+.sl span{position:relative;display:block;text-align:center;line-height:48px;font-size:17px;color:#2a2340;mix-blend-mode:normal}
+.end{height:50px;border:0;border-radius:25px;background:#2a2a2a;color:#fff;font-size:15px;cursor:pointer}
+.zone{position:absolute;top:18%;bottom:24%;border:0;background:none;padding:0}
+.sw2{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgba(27,24,56,.55);color:var(--cream);display:grid;place-items:center;cursor:pointer;transition:opacity .3s,background .3s;z-index:2}
+.sw2 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#pv{left:10px}#nx{right:10px}.sw2.locked{opacity:.35}.sw2.open{background:#1b1838;opacity:1}.sw2[hidden]{display:none}
+@keyframes nudge{30%{transform:translate(4px,-50%)}60%{transform:translate(-4px,-50%)}}.sw2.nudge{animation:nudge .35s}
+</style>
+<section class="scr" id="breath" aria-label="呼吸練習">
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <button class="zone" id="zm" style="left:0;width:100%" aria-label="顯示或隱藏秒數設定"></button>
+  <button class="sw2" id="pv" aria-label="上一個時刻"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="sw2" id="nx" aria-label="下一個時刻"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="bt"><div class="segs" id="segs"></div><h2 id="bTitle">慢慢呼吸</h2><p id="bSub"></p></div>
+  <div id="hint"></div><p id="guide"></p><div id="warn"></div>
+  <button id="gate" tabindex="-1"></button>
+  <div class="ctl off" id="ctl">
+    <div class="sl" role="slider" tabindex="0" data-k="I" aria-label="吸氣秒數" aria-valuemin="1" aria-valuemax="10"><i></i><span></span></div>
+    <div class="sl" role="slider" tabindex="0" data-k="O" aria-label="吐氣秒數" aria-valuemin="1" aria-valuemax="10"><i></i><span></span></div>
+    <button class="end" id="end">結束</button>
+  </div>
+</section>
+
+<section class="scr" id="fin" aria-label="結束" style="background:#080706;align-items:center;justify-content:center">
+  <p id="finTxt" style="font-size:28px;color:#b8aa96;margin:0">今天先這樣😌</p>
+</section>
+
+<style>
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:20;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.sheet.on{opacity:1;visibility:visible}
+.sheet>div{width:100%;background:#1a1a1a;border-radius:22px 22px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:8px}
+.sheet h3{margin:0 0 4px;font-size:17px;font-weight:500;text-align:center}
+.opt{min-height:50px;border:0;border-radius:14px;background:#262626;text-align:left;padding:0 16px;cursor:pointer;font-size:15px}
+.opt[aria-checked=true]{background:#13261f;color:var(--mint)}.opt[aria-checked=true]::after{content:"✓";float:right}
+.lock{position:absolute;inset:0;z-index:25;background:linear-gradient(#0d2a22,#0b0b0b);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 60px) 16px 0;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.lock.on{opacity:1;visibility:visible}
+.lock .clock{font-size:84px;font-weight:700;line-height:1}
+.note{margin-top:110px;width:100%;background:#2a2a2a;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div><h3 id="shT"></h3><div id="shO" style="display:flex;flex-direction:column;gap:8px"></div><button class="btn sec" id="shC">取消</button></div></div>
+<div class="lock" id="lock" role="dialog" aria-label="鎖定畫面通知預覽"><div style="color:#d0d0d0;font-size:17px" id="lkDate"></div><div class="clock" id="lkTime"></div>
+  <div class="note"><div style="display:flex;justify-content:space-between;font-size:13px;color:#d0d0d0"><span><i class="dot"></i> 日常</span><span style="color:var(--mute)">現在</span></div><b id="lkText"></b><span class="lbl" id="lkSub"></span>
+  <div class="row"><button class="btn" id="lkOk" style="min-height:40px;border-radius:12px">知道了</button><button class="btn sec" id="lkLater" style="min-height:40px;border-radius:12px">稍後提醒</button></div></div>
+  <p class="small" style="margin-top:12px">預覽：通知內容不會出現醫院或藥物</p></div>
+
+<nav class="tabs" id="tabs" aria-label="分頁">
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>首頁</button>
+  <button data-tab="report"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>報告</button>
+  <button data-tab="people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.4"/></svg>聯絡人</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BASE=[
+ {h:'07:30',n:'早上的健走',id:'b0',snd:0,s:['#1B2350','#35608A','#86C9B8'],w:[['#6DB8B2','#4A7FA6','#4A5AA0'],['#529F9E','#466FA5','#5A4E9A'],['#3B7F7B','#4A5AA0','#6A4E9A']],f:'216,255,240'},
+ {h:'12:40',n:'跟阿哲吃午餐',id:'b1',snd:1,s:['#2B1F4F','#8A4670','#F0A878'],w:[['#E8966E','#C0587A','#7A4A98'],['#CC7650','#B5506F','#744898'],['#AD5C3E','#A8486A','#6B4596']],f:'255,230,196'},
+ {h:'18:15',n:'回家路上的晚霞',id:'b2',snd:2,s:['#1E1B4A','#6A3F90','#F08CAA'],w:[['#DA78AE','#8E5CBC','#4C5CB0'],['#C05E94','#7E52B0','#4056A6'],['#A84A7C','#6F4AA8','#35509E']],f:'255,214,236'}];
+const EXTRA=[{s:['#0F2A4A','#2E5E8C','#8EC5E8'],w:[['#7FB7E0','#4F7FC0','#3E4FA0'],['#5E9FD4','#4A6CB2','#4A4596'],['#3F7FBE','#3F5AA6','#5A3F90']],f:'214,236,255'},
+ {s:['#1F2A1E','#4F6B3A','#D8C27A'],w:[['#C9B56A','#7E9A55','#3F6B55'],['#AE9A50','#6A8A4A','#35604E'],['#8E7C3C','#567A40','#2E5446']],f:'250,240,200'},
+ {s:['#2A1636','#8E3F6A','#F2B5A0'],w:[['#F0A08A','#C25A86','#6A3E9A'],['#D8846E','#A84A7A','#5C3890'],['#B86A58','#8E3E6E','#4E3286']],f:'255,226,214'}];
+let SC=[];
+function buildSC(){SC=[...BASE,...(S.moments||[]).map((m,i)=>Object.assign({},EXTRA[i%3],{h:m.h,n:m.n,id:m.id,snd:m.snd,own:true}))].sort((a,b)=>a.h.localeCompare(b.h));SC.forEach((s,i)=>s.k=i)}
+const NIGHT={s:['#17173A','#3A2F66','#7A5A8C'],w:[['#5E5AA6','#4B3F86','#3A2F66'],['#54529C','#6A4E9A','#4B3F86'],['#4A5AA0','#6A4E9A','#8A4E80']],f:'217,204,255'};
+const TODO=['早上出門走走','打電話給阿哲','煮一頓晚餐','先跳過'];
+const WEEK=[['一',3.5,10],['二',4.2,10.2],['三',2.8,10],['四',5,10.6],['五',3.3,10.1],['六',4,11.5],['日',3.17,10.08]];
+const EX=[['健走','24 分鐘・2.1 公里','今天 07:30','M13 4a1.5 1.5 0 1 1 0 .1M9 21l2-6 3 2v4M11 15l1-5 3 3h3M12 10l-3 1-1 3'],['籃球','40 分鐘・186 大卡','昨天 19:00','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8'],['重訓','34 分鐘・4 組','週三 18:10','M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12']];
+const LOG=[['14:20','想用','做了呼吸練習・撐過了'],['16:05','身體不舒服','已記錄']];
+const SEED={'媽媽':[['them','今天有吃飯嗎？','昨天 19:42'],['me','有，吃了麵',''],['them','好，早點睡',''],['me','嗯','']],'阿哲':[['them','明天中午一樣老地方？','12:10'],['me','好啊',''],['them','👍','']]};
+const REPLY=['好，我在','我現在打給你','要不要出來走走？','我陪你，慢慢說','收到，等我一下'];
+const DEF={I:5,O:5,contacts:[{n:'媽媽',r:'家人',t:'0900-000-000',safe:true,comp:true,st:'已同意',c:'#ff8a00',m:SEED['媽媽']},{n:'阿哲',r:'朋友',t:'0911-000-000',safe:true,comp:true,st:'已同意',c:'#4a90e2',m:SEED['阿哲'],unread:true}],set:{nudge:true,dim:true,remind:true},rDay:'每週一、三、五',rTime:'09:00',rSnooze:'10 分鐘後',rText:'記得出門喔',review:'21:30',todo:-1,moments:[],diaries:{}};
+let S=JSON.parse(JSON.stringify(DEF));try{const v=JSON.parse(localStorage.getItem('rehabDemo')||'null');if(v)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem('rehabDemo',JSON.stringify(S))}catch(e){}};
+buildSC();let I=S.I,O=S.O,mode=null,cur=null,pal=NIGHT,up=true,f=0,t=0,last=0,cycles=0,show=false,touchT=-9,drag=false,hintT=0,done=new Set(),stack=['home'],pIdx=0;
+let A=null,G=null,sea=null,amb=null,nb=0;
+
+/* 畫面與分頁 */
+const TABS=['home','report','people','settings'];
+function show_(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+ const tab=TABS.includes(id);$('tabs').classList.toggle('off',!tab);document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(id!=='breath')stopAudio();const s=$(id);s.scrollTop=0;render()}
+function go(id){stack.push(id);show_(id)}
+function back(){stack.pop();show_(stack[stack.length-1]||'home')}
+function tab(id){stack=[id];show_(id)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ if(e.target.closest('[data-back]'))back();const tb=e.target.closest('[data-tab]');if(tb)tab(tb.dataset.tab);if(e.target.closest('[data-review]')){renderScenes();go('review')}});
+const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1900)};
+function pick(title,opts,curV,cb){$('shT').textContent=title;$('shO').innerHTML=opts.map(o=>`<button class="opt" role="menuitemradio" aria-checked="${o===curV}">${esc(o)}</button>`).join('');
+ $('shO').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{cb(opts[i]);closeSheet()});$('sheet').classList.add('on');$('shO').firstChild.focus()}
+const closeSheet=()=>$('sheet').classList.remove('on');$('shC').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('lock').classList.remove('on')}});
+
+/* 內容 */
+const hr=new Date().getHours();$('greet').textContent=hr<11?'早安':hr<18?'午安':'晚安';
+function week(el){const H=parseFloat(getComputedStyle(el).getPropertyValue('--h'))||150,W=el.clientWidth||300,step=(W-56)/7,y=h=>h/12*(H-14)+7;
+ el.innerHTML=[[0,'21:00'],[6,'03:00'],[12,'09:00']].map(([q,l])=>`<div class="g" style="top:${y(q)}px"><span>${l}</span></div>`).join('')+WEEK.map((d,i)=>`<i class="b${i===6?' today':''}" style="left:${56+i*step}px;top:${y(d[1])}px;height:${y(d[2])-y(d[1])}px"></i><span class="d" style="left:${57+i*step}px">${d[0]}</span>`).join('')}
+$('exList').innerHTML=EX.map(e=>`<div class="ex"><span class="ico"><svg viewBox="0 0 24 24"><path d="${e[3]}"/></svg></span><div><b>${e[0]}</b><small>${e[1]}</small></div><span class="lbl">${e[2]}</span></div>`).join('');
+$('logList').innerHTML=LOG.map(l=>`<div class="ex"><span class="lbl" style="width:44px">${l[0]}</span><div><b>${l[1]}</b><small>${l[2]}</small></div></div>`).join('');
+function render(){document.querySelectorAll('[data-week]').forEach(week);
+ $('pList').innerHTML=S.contacts.map((c,i)=>`<div class="card ct"><span class="ord" style="background:${c.safe?'var(--mint)':'#555'}">${i+1}</span><button class="ct who tap" data-p="${i}" style="border:0;background:none;padding:0;cursor:pointer;flex:1"><span class="av" style="background:${c.c}33;color:${c.c}">${esc(c.n.slice(0,1))}</span><span class="who"><b style="font-weight:${c.unread?700:500}">${esc(c.n)}</b><small style="${c.unread?'color:#fff':''}">${c.st==='已同意'?esc(lastLine(c)):'<span style="color:var(--amber)">等待對方同意</span>'}</small></span>${c.unread?'<i class="dot" style="background:#b98cf5;flex:none"></i>':''}</button><button class="mv" data-up="${i}" aria-label="把${esc(c.n)}往前移">⇅</button></div>`).join('');
+ const nSafe=S.contacts.filter(c=>c.safe&&c.st==='已同意').length;$('pNote').textContent=nSafe>=2?'點 ⇅ 可以調整通知順位，手錶上也會同步。':`目前只有 ${nSafe} 位安全網聯絡人已生效，建議至少兩位。`;$('pNote').style.color=nSafe>=2?'':'var(--amber)';
+ $('pList').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pIdx=+b.dataset.p;openChat()});
+ $('pList').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up,j=i===0?1:i-1;if(S.contacts.length<2)return;[S.contacts[i],S.contacts[j]]=[S.contacts[j],S.contacts[i]];save();render();toast('已調整順位')});
+ const c=S.contacts[pIdx];if(c){$('pdName2').textContent=c.n;$('pdAv').textContent=c.n.slice(0,1);$('pdAv').style.cssText+=`;background:${c.c}33;color:${c.c}`;$('pdOrd').textContent=`第 ${pIdx+1} 順位`;$('pdRel').textContent=c.r;$('pdTel').textContent=c.t;$('pdSt').textContent=c.st;$('pdSafe').setAttribute('aria-checked',c.safe);$('pdComp').setAttribute('aria-checked',c.comp)}
+ $('sfOrder').textContent=S.contacts.filter(c=>c.safe).map(c=>c.n).join('、')||'尚未設定';
+ document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-checked',!!S.set[b.dataset.set]));
+ $('sRemind').textContent=S.set.remind?S.rTime:'關閉';$('sReviewV').textContent=S.review;$('sRhythm').textContent=`吸 ${I} 吐 ${O}`;
+ $('rDayV').textContent=S.rDay;$('rTimeV').textContent=S.rTime;$('rSnoozeV').textContent=S.rSnooze;$('rTextV').textContent=S.rText;
+ $('todoPick').textContent=S.todo>=0?TODO[S.todo]+' ✓':'›';sync()}
+document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set;S.set[k]=!S.set[k];save();render()});
+$('pdSafe').onclick=()=>{S.contacts[pIdx].safe=!S.contacts[pIdx].safe;save();render()};
+$('pdComp').onclick=()=>{S.contacts[pIdx].comp=!S.contacts[pIdx].comp;save();render()};
+$('pdTest').onclick=()=>{const c=S.contacts[pIdx];toast(c.st==='已同意'?`已傳送測試通知給${c.n}`:`${c.n}還沒同意，測試通知會在同意後送出`)};
+$('pdDel').onclick=()=>pick(`移除${S.contacts[pIdx].n}？`,['確定移除'],'',()=>{const n=S.contacts[pIdx].n;S.contacts.splice(pIdx,1);save();tab('people');toast(`已移除${n}`)});
+document.querySelectorAll('#addForm .sw').forEach(b=>b.onclick=()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true'));
+document.querySelectorAll('#addForm input').forEach(i=>i.oninput=()=>$('fErr').textContent='');
+$('addForm').onsubmit=e=>{e.preventDefault();const n=$('fName').value.trim(),r=$('fRel').value.trim()||'未填',tel=$('fTel').value.trim();
+ if(!n){$('fErr').textContent='請輸入名稱';return}if(!/^[0-9\-+ ]{8,}$/.test(tel)){$('fErr').textContent='請輸入正確的電話號碼';return}
+ S.contacts.push({n,r,t:tel,safe:$('fSafe').getAttribute('aria-checked')==='true',comp:$('fComp').getAttribute('aria-checked')==='true',st:'等待同意',c:['#b084f5','#50e3b4','#f5a3c7'][S.contacts.length%3],m:[]});
+ save();$('addForm').reset();back();toast(`已傳送邀請給${n}`);setTimeout(()=>{const c=S.contacts.find(x=>x.n===n&&x.st==='等待同意');if(c){c.st='已同意';save();render();toast(`${n}已同意擔任聯絡人`)}},6000)};
+$('sWatch').onclick=()=>toast('手錶已連線，電量 78%');
+$('sReview').onclick=()=>pick('一日回顧時間',['20:30','21:00','21:30','22:00','22:30'],S.review,v=>{S.review=v;save();render()});
+$('rDay').onclick=()=>pick('提醒日',['每天','每週一、三、五','只在回診前一天'],S.rDay,v=>{S.rDay=v;save();render()});
+$('rTime').onclick=()=>pick('提醒時間',['07:30','08:00','08:30','09:00','13:30'],S.rTime,v=>{S.rTime=v;save();render()});
+$('rSnooze').onclick=()=>pick('稍後提醒',['5 分鐘後','10 分鐘後','30 分鐘後'],S.rSnooze,v=>{S.rSnooze=v;save();render()});
+$('rText').onclick=()=>pick('顯示文字',['記得出門喔','今天的提醒','出門走走'],S.rText,v=>{S.rText=v;save();render()});
+$('rPreview').onclick=()=>{const d=new Date();$('lkDate').textContent=`${d.getMonth()+1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]}`;$('lkTime').textContent=S.rTime;$('lkText').textContent=S.rText;$('lkSub').textContent=S.rTime+' 的提醒';$('lock').classList.add('on')};
+$('lkOk').onclick=()=>$('lock').classList.remove('on');$('lkLater').onclick=()=>{$('lock').classList.remove('on');toast('好，'+S.rSnooze+'再提醒你')};
+$('sReset').onclick=()=>pick('重設展示資料？',['確定重設'],'',()=>{S=JSON.parse(JSON.stringify(DEF));I=S.I;O=S.O;done.clear();buildSC();save();render();renderScenes();toast('已重設')});
+$('company').onclick=()=>{tab('people');toast('選一個人傳訊息')};
+$('todos').innerHTML=TODO.map(s=>`<button class="scene" style="background:rgba(250,238,218,.12)"><span>${s}</span></button>`).join('');
+$('todos').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.todo=i<3?i:-1;save();back()});
+function renderScenes(){$('scenes').innerHTML=SC.map(s=>`<button class="scene${done.has(s.id)?' done':''}" data-k="${s.k}" style="background:linear-gradient(90deg,${s.w[2].join(',')})"><small>${esc(s.h)}${s.own?'・你新增的':''}</small><span>${esc(s.n)}</span>${s.own?'<i class="rm" role="button" aria-label="移除這個時刻">×</i>':''}</button>`).join('');
+ $('scenes').querySelectorAll('button').forEach(b=>b.onclick=e=>{if(e.target.closest('.rm')){const s=SC[+b.dataset.k];pick(`移除「${s.n}」？`,['確定移除'],'',()=>{S.moments=S.moments.filter(m=>m.id!==s.id);buildSC();save();renderScenes()});return}startScene(+b.dataset.k)});
+ const d=S.diaries[today()]?S.diaries[today()].text:'';$('diaryCard').hidden=!d;$('diaryTxt').textContent=d}
+$('toBreath').onclick=()=>{mode='free';cur=null;pal=NIGHT;begin('慢慢呼吸','可以放下手機、閉上眼睛，跟著手錶的震動。')};
+$('rhTry').onclick=()=>{mode='free';cur=null;pal=NIGHT;begin('慢慢呼吸',`吸 ${I} 秒、吐 ${O} 秒`)};
+
+/* 訊息 */
+const lastLine=c=>{const m=c.m||[];const l=m[m.length-1];return l?(l[0]==='me'?'你：':'')+l[1]:'還沒有訊息'};
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+let typing=false;
+function openChat(){const c=S.contacts[pIdx];c.unread=false;save();go('chat');paintChat(true)}
+function paintChat(jump){const c=S.contacts[pIdx];if(!c)return;$('chName').textContent=c.n;$('chAv').textContent=c.n.slice(0,1);$('chAv').style.background=c.c+'33';$('chAv').style.color=c.c;
+ $('chSub').textContent=c.st==='已同意'?`第 ${pIdx+1} 順位・${c.r}`:'等待對方同意';$('chPend').textContent=c.st==='已同意'?'':'對方同意擔任聯絡人後，訊息才會送出。';
+ const m=c.m||[];$('msgs').innerHTML=m.map((x,i)=>(x[2]?`<span class="stamp">${esc(x[2])}</span>`:'')+(x[0]==='call'?`<div class="callrec"><svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>${esc(x[1])}</div>`:`<div class="msg ${x[0]}">${esc(x[1])}</div>`)).join('')+(m.length&&m[m.length-1][0]==='me'&&!typing&&c.st==='已同意'?'<span class="seen">已讀</span>':'')+(typing?'<div class="typing"><i></i><i></i><i></i></div>':'');
+ const el=$('msgs');el.scrollTop=el.scrollHeight}
+/* 對方的回覆：在 Claude 裡由 Claude 依聯絡人身分扮演；其他地方用預設句子 */
+let AI=null;try{window.claude&&window.claude.use('sample').then(x=>{AI=x}).catch(()=>{})}catch(e){}
+const ROLE={'家人':'使用者的家人，關心他、說話溫暖、有點嘮叨，用長輩傳訊息的口吻','朋友':'使用者的好朋友，講話輕鬆隨性，會開點小玩笑，但真的在乎他','個管師':'使用者的個案管理師，語氣專業但溫和，會約時間、提供協助'};
+function persona(c){return `你在一個設計展示中扮演「${c.n}」，是${ROLE[c.r]||'使用者信任的人（'+c.r+'）'}。使用者正在慢慢讓生活好起來，你同意當他身體出狀況時的緊急聯絡人，也是他想有人陪時會找的人。
+現在你們在手機上傳簡訊。規則：
+- 只回覆「${c.n}」會傳的下一則簡訊，繁體中文、台灣口語，1 到 2 句，不要加引號、名字或說明。
+- 自然地接話，記得前面聊過的內容。
+- 不要主動提到毒品、藥物、戒癮或治療；使用者自己提到時，溫和支持、不說教。
+- 使用者說想有人陪、心情很差時，先回應他的感受，再提出具體的陪伴（打電話、過去找他、約見面）。
+- 如果使用者提到想傷害自己、身體很不舒服或有危險，請他現在打 119，並說你馬上打給他。
+- 不給醫療建議，不假裝知道你不知道的事。`}
+async function reply(who){const k=S.contacts[who];let txt='';
+ if(AI){try{const h=k.m.filter(x=>x[0]!=='call').slice(-14).map(x=>({role:x[0]==='me'?'user':'assistant',content:x[1]}));
+  const msgs=[{role:'user',content:persona(k)+'\n\n（以下開始對話）'}];
+  for(const m of h){const l=msgs[msgs.length-1];if(l.role===m.role)l.content+='\n'+m.content;else msgs.push({...m})}
+  if(msgs[msgs.length-1].role!=='user')msgs.push({role:'user',content:'（使用者沒有再傳訊息，請不要回覆）'});
+  const r=await AI(msgs,{modelTier:'quick',cache:false});txt=(r.text||'').trim().replace(/^["「『]|["」』]$/g,'').slice(0,300)}
+  catch(e){if(e&&e.code==='not_granted')AI=null}}
+ if(!txt)txt=k.m[k.m.length-1][1].includes('陪')?'我在，要我現在過去找你嗎？':REPLY[k.m.length%REPLY.length];return txt}
+let pending=0;
+function send(txt){txt=txt.trim();if(!txt)return;const c=S.contacts[pIdx];const m=c.m||(c.m=[]);const last=m[m.length-1];m.push(['me',txt,!last?now():'']);save();paintChat();
+ if(c.st!=='已同意')return;const who=pIdx,my=++pending,t0=Date.now();setTimeout(()=>{if(my===pending){typing=true;if(pIdx===who)paintChat()}},700);
+ setTimeout(async()=>{if(my!==pending)return;const out=await reply(who);await new Promise(r=>setTimeout(r,Math.max(0,1800-(Date.now()-t0))));
+  if(my!==pending)return;typing=false;const k=S.contacts[who];if(!k)return;k.m.push(['them',out,'']);
+  if(!$('chat').classList.contains('on')||pIdx!==who){k.unread=true;toast(k.n+'回覆了')}save();paintChat();render()},1400)}
+$('quick').innerHTML=['我現在想有人陪','可以打給我嗎？','我沒事，只是想聊聊'].map(q=>`<button type="button">${q}</button>`).join('');
+$('quick').querySelectorAll('button').forEach(b=>b.onclick=()=>send(b.textContent));
+$('comp').onsubmit=e=>{e.preventDefault();send($('chIn').value);$('chIn').value=''};
+$('chWho').onclick=$('chInfo').onclick=()=>go('person');
+let callT=null,callS=0,callOn=false;
+$('chCall').onclick=()=>{const c=S.contacts[pIdx];$('clName').textContent=c.n;$('clAv').textContent=c.n.slice(0,1);$('clAv').style.background=c.c+'33';$('clAv').style.color=c.c;$('clAv').classList.add('ring');
+ $('clSt').textContent='撥號中…';callS=0;callOn=false;['clMute','clSpk'].forEach(i=>$(i).setAttribute('aria-pressed','false'));go('call');
+ callT=setTimeout(()=>{callOn=true;$('clAv').classList.remove('ring');const tick=()=>{$('clSt').textContent='通話中 '+Math.floor(callS/60)+':'+String(callS%60).padStart(2,'0');callS++};tick();callT=setInterval(tick,1000)},2400)};
+['clMute','clSpk'].forEach(i=>$(i).onclick=()=>{const b=$(i);b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
+$('clEnd').onclick=()=>{clearTimeout(callT);clearInterval(callT);const c=S.contacts[pIdx];const m=c.m||(c.m=[]);const d=Math.max(0,callS-1);
+ m.push(['call',callOn?`語音通話・${Math.floor(d/60)}:${String(d%60).padStart(2,'0')}`:'已取消撥號',now()]);save();$('clSt').textContent='通話結束';setTimeout(()=>{back();paintChat()},700)};
+
+/* 新增時刻 */
+const dk=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),today=()=>dk(new Date());
+if(S.diary){S.diaries=S.diaries||{};S.diaries[S.diary.date]={text:S.diary.text,mo:[]};delete S.diary;save()}
+S.diaries=S.diaries||{};
+/* 展示用：過去幾天的範例日記（依今天往回推） */
+const SAMPLE=[
+ {mood:'平平穩穩的一天',mo:[['08:10','去市場買早餐'],['14:30','整理房間'],['20:00','跟媽媽視訊']],text:'早上八點多去市場，買了蛋餅和豆漿，老闆記得我不要加辣。\n\n下午把房間整理了一遍，桌上終於看得到木頭的顏色。晚上跟媽媽視訊，她說家裡的貓又胖了。\n\n今天沒什麼特別的事，但每件小事都有做完。可以好好睡了。'},
+ {mood:'有點累，但有撐過去',mo:[['09:00','回診'],['13:20','一個人吃午餐'],['17:50','傍晚散步']],text:'早上去回診，等了比較久，坐在候診室的時候練了幾次呼吸。\n\n中午一個人吃麵，有點悶。傍晚出去走了一圈，河邊的風很涼，走完心情鬆了一些。\n\n今天比較累，但有照自己的步調過完。'},
+ {mood:'跟朋友在一起的一天',mo:[['10:30','跟阿哲打球'],['12:40','一起吃午餐'],['19:30','看了一部電影']],text:'早上跟阿哲去打籃球，流了很多汗，好久沒有這樣跑了。\n\n中午一起吃便當，他說下週還要約。晚上看了一部老電影，中間還笑出聲。\n\n今天很充實，身體累累的，應該很好睡。'},
+ {mood:'安靜的一天',mo:[['07:40','早上的健走'],['15:00','在咖啡店看書']],text:'早上去公園健走，看到有人在打太極。\n\n下午在咖啡店看了半本書，窗外一直下小雨。\n\n安靜的一天也很好。'}];
+function dayInfo(d){const k=dk(d),own=S.diaries[k];if(own)return {...own,own:true};
+ const off=Math.round((new Date(new Date().toDateString())-new Date(d.toDateString()))/864e5);
+ if(off>=1&&off<=9&&off%3!==0)return {...SAMPLE[off%SAMPLE.length],sample:true};return null}
+let mSnd=0;
+document.querySelectorAll('#mSnd button').forEach(b=>b.onclick=()=>{mSnd=+b.dataset.v;document.querySelectorAll('#mSnd button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.querySelector('[data-go=addm]').addEventListener('click',()=>{$('mTime').value=now();$('mName').value='';$('mErr').textContent=''});
+$('mName').oninput=()=>$('mErr').textContent='';
+$('mForm').onsubmit=e=>{e.preventDefault();const h=$('mTime').value,n=$('mName').value.trim();if(!h){$('mErr').textContent='請選時間';return}if(!n){$('mErr').textContent='寫幾個字就好，例如「在公園看到一隻貓」';return}
+ (S.moments=S.moments||[]).push({id:'m'+Date.now(),h,n,snd:mSnd});buildSC();save();renderScenes();back();toast('已加入今天的回顧')};
+
+/* 照片與日記 */
+let photos=[],AIimg=null,writing=null;
+function exifTime(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+ while(o<v.byteLength-4){const m=v.getUint16(o),len=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(t+p,le),u32=p=>v.getUint32(t+p,le);
+   const ifd=(p,want)=>{const n=u16(p);for(let i=0;i<n;i++){const e=p+2+i*12;if(want.includes(u16(e)))return [u16(e),u32(e+8),u32(e+4)]}return null};
+   const str=x=>{let r='';for(let i=0;i<19;i++)r+=String.fromCharCode(v.getUint8(t+x+i));return r};
+   const ifd0=u32(4),sub=ifd(ifd0,[0x8769]);let hit=sub&&ifd(sub[1],[0x9003,0x9004]);if(!hit)hit=ifd(ifd0,[0x0132]);if(!hit)return null;
+   const m2=str(hit[1]).match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);return m2?m2[4]+':'+m2[5]:null}
+  if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return null}
+function small(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const t=document.createElement('canvas'),q=Math.min(1,360/Math.max(im.width,im.height));t.width=Math.round(im.width*q);t.height=Math.round(im.height*q);t.getContext('2d').drawImage(im,0,0,t.width,t.height);const th=t.toDataURL('image/jpeg',.7);c.toBlob(b=>res({url:u,blob:b,th}),'image/jpeg',.8)};im.onerror=()=>res(null);im.src=u})}
+$('phIn').onchange=async()=>{const fs=[...$('phIn').files].slice(0,8-photos.length);if($('phIn').files.length>fs.length)toast('最多 8 張照片');
+ for(const f of fs){const t=exifTime(await f.slice(0,131072).arrayBuffer());const d=new Date(f.lastModified);const s=await small(f);if(!s)continue;
+  photos.push({...s,h:t||String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),exif:!!t})}
+ $('phIn').value='';paintPhotos()};
+function paintPhotos(){photos.sort((a,b)=>a.h.localeCompare(b.h));
+ $('pgrid').innerHTML=photos.map((p,i)=>`<div class="ph"><img src="${p.url}" alt="今天的照片 ${i+1}"><button class="x" data-i="${i}" aria-label="移除這張照片">×</button><input type="time" value="${esc(p.h)}" data-i="${i}" aria-label="拍攝時間"></div>`).join('');
+ $('pgrid').querySelectorAll('.x').forEach(b=>b.onclick=()=>{photos.splice(+b.dataset.i,1);paintPhotos()});
+ $('pgrid').querySelectorAll('input').forEach(x=>x.onchange=()=>{photos[+x.dataset.i].h=x.value;photos[+x.dataset.i].exif=true;paintPhotos()});
+ const miss=photos.filter(p=>!p.exif).length;$('phNote').textContent=photos.length?(miss?`有 ${miss} 張讀不到拍攝時間，先用檔案時間，可以點時間修改。`:'已依拍攝時間排好，點時間可以修改。'):'';
+ $('writeBtn').textContent=photos.length?`用 ${photos.length} 張照片寫今天的日記`:'不用照片，直接寫今天的日記'}
+function fallbackDiary(){const items=[...SC.map(s=>({h:s.h,t:s.n})),...photos.map(p=>({h:p.h,t:'拍了一張照片'}))].sort((a,b)=>a.h.localeCompare(b.h));
+ return items.map(x=>`${x.h}　${x.t}。`).join('\n')+'\n\n今天就先記到這裡，晚上好好休息。'}
+async function writeDiary(){if(writing)writing.abort();writing=new AbortController();const sig=writing.signal;
+ $('diaryBox').hidden=false;$('diaryAct').hidden=true;$('diaryOut').textContent='正在看今天的照片…';$('diaryMeta').textContent='';$('writeBtn').hidden=true;
+ const list=SC.map(s=>`${s.h} ${s.n}`).join('\n'),pt=photos.map((p,i)=>`照片 ${i+1}：${p.h} 拍的`).join('\n');
+ const prompt=`請幫使用者寫一篇「今天的日記」，放在一支陪人好好生活的 App 裡，睡前會看到。
+今天的時刻（時間 內容）：
+${list}
+${photos.length?'使用者今天拍的照片，已依拍攝時間排序，圖片依同樣順序附上：\n'+pt:'今天沒有附照片。'}
+規則：
+- 第一人稱「我」，繁體中文、台灣口語，像寫給自己的日記，150 到 250 字，分 2 到 4 段。
+- 照時間順序寫，把照片放進最接近的時刻裡；可以提到拍攝時間，讓當下更真實。
+- 只寫照片裡看得到的東西和上面列出的時刻；看不出來的人、地名、心情不要編造。
+- 語氣平靜溫和，著重今天好的、小小的片刻；不寫壓力、渴求、毒品、藥物或治療。
+- 最後一句讓人可以安心去睡。
+- 只輸出日記本文，不要標題、日期或說明。`;
+ let txt='',used='範例';
+ if(AI){try{const lim=AI.limits?await AI.limits():null;const imgs=photos.length&&lim&&lim.images?photos.map(p=>p.blob):[];
+   const r=await AI(prompt,{modelTier:'default',cache:false,signal:sig,images:imgs.length?imgs:undefined,onText:({text})=>{$('diaryOut').textContent=text}});txt=(r.text||'').trim();used=imgs.length?'Claude 看了照片後寫的':'Claude 依時刻與照片時間寫的'}
+  catch(e){if(sig.aborted)return;if(e&&e.code==='not_granted')AI=null;toast('AI 暫時無法使用，先用範例')}}
+ if(!txt)txt=fallbackDiary();$('diaryOut').textContent=txt;$('diaryMeta').textContent=used+'・可以重新寫';$('diaryAct').hidden=false;writing=null}
+$('writeBtn').onclick=writeDiary;$('rewrite').onclick=writeDiary;
+const leave=()=>{if(writing)writing.abort();stack=['home'];show_('fin');setTimeout(()=>{renderScenes();renderWeek();tab('home')},2600)};
+$('keepDiary').onclick=()=>{S.diaries[today()]={text:$('diaryOut').textContent,mo:SC.map(s=>[s.h,s.n]),mood:'今天有好好看過自己',ph:photos.map(p=>({h:p.h,src:p.th}))};save();toast('已存到今天的回顧');leave()};
+$('skipPh').onclick=leave;$('phBack').onclick=()=>{if(writing)writing.abort();stack=['home','review'];show_('review')};
+
+/* 日記插畫：依時刻的時間與內容畫一張 */
+function art(h,n,seed){const hr=+h.slice(0,2),night=hr>=19||hr<5;
+ const sky=hr<11?['#FFE2C2','#F6B9A8','#9CCFDD']:hr<16?['#CDEBF5','#E7F1E4','#F7E3A8']:hr<19?['#FFC49A','#E98AA8','#6A4A9A']:['#1B1A44','#2E2C66','#5A4A8E'];
+ const ink=night?'#F4E9D8':'#2B2550',soft=night?'rgba(244,233,216,.25)':'rgba(43,37,80,.14)',id='g'+seed;
+ let m='';const T=k=>new RegExp(k).test(n);
+ if(T('晚霞|回家|路上'))m=`<path d="M0 96l40-22 30 10 40-26 50 30v32H0z" fill="${ink}" opacity=".55"/><path d="M70 120l18-36 4 0 10 36z" fill="#fff" opacity=".35"/>`;
+ else if(T('市場|早餐|買'))m=`<rect x="34" y="58" width="92" height="40" rx="4" fill="${soft}"/><path d="M28 58h104l-8-18H36z" fill="#E86A6A"/><path d="M44 40v18M60 40v18M76 40v18M92 40v18M108 40v18" stroke="#fff" stroke-width="5" opacity=".7"/><circle cx="58" cy="78" r="7" fill="#F2C14E"/><circle cx="74" cy="80" r="6" fill="#7FBF6A"/><rect x="88" y="70" width="12" height="16" rx="3" fill="#fff" opacity=".9"/>`;
+ else if(T('房間|整理|家'))m=`<rect x="92" y="24" width="40" height="34" rx="3" fill="#fff" opacity=".55"/><path d="M112 24v34M92 41h40" stroke="${ink}" stroke-width="2" opacity=".5"/><rect x="24" y="72" width="80" height="6" rx="2" fill="${ink}" opacity=".7"/><path d="M32 78v22M96 78v22" stroke="${ink}" stroke-width="4"/><rect x="40" y="58" width="16" height="14" rx="2" fill="#E9A06A"/><path d="M72 72c0-10 4-16 8-18 4 2 8 8 8 18z" fill="#7FBF6A"/>`;
+ else if(T('視訊|電話|媽媽|聊'))m=`<rect x="58" y="22" width="44" height="78" rx="8" fill="${ink}"/><rect x="62" y="30" width="36" height="60" rx="4" fill="#FFD9C2"/><circle cx="80" cy="54" r="10" fill="#E9A06A"/><path d="M66 90c2-12 26-12 28 0" fill="#E9A06A"/><path d="M118 40c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" fill="#F07C9A"/><path d="M38 62c-3-5-10-2-7 3l7 7 7-7c3-5-4-8-7-3z" fill="#F07C9A" opacity=".8"/>`;
+ else if(T('球'))m=`<rect x="96" y="20" width="34" height="24" rx="2" fill="#fff" opacity=".8"/><path d="M104 44h18l-3 16h-12z" fill="none" stroke="${ink}" stroke-width="2"/><path d="M113 44v-24" stroke="${ink}" stroke-width="2"/><circle cx="56" cy="74" r="18" fill="#E8833A"/><path d="M38 74h36M56 56v36M43 61c8 8 8 18 0 26M69 61c-8 8-8 18 0 26" stroke="${ink}" stroke-width="1.6" fill="none" opacity=".7"/>`;
+ else if(T('電影|影片'))m=`<rect x="26" y="24" width="108" height="58" rx="4" fill="${ink}" opacity=".85"/><rect x="32" y="30" width="96" height="46" rx="2" fill="#F6D28A" opacity=".9"/><circle cx="64" cy="52" r="8" fill="#fff" opacity=".7"/><path d="M84 66l12-18 14 18z" fill="#fff" opacity=".7"/><path d="M40 100v-6M60 100v-6M80 100v-6M100 100v-6M120 100v-6" stroke="${ink}" stroke-width="10" stroke-linecap="round" opacity=".45"/>`;
+ else if(T('咖啡|書|看書'))m=`${T('雨')||seed%2?'<path d="M30 10l-4 10M60 6l-4 10M96 12l-4 10M126 6l-4 10M46 26l-4 10M112 28l-4 10" stroke="#fff" stroke-width="2" opacity=".6"/>':''}<rect x="30" y="74" width="56" height="20" rx="2" fill="#F4E9D8"/><path d="M58 74v20" stroke="${ink}" opacity=".4"/><rect x="96" y="66" width="26" height="28" rx="4" fill="#fff"/><path d="M122 72c8 0 8 14 0 14" stroke="#fff" stroke-width="4" fill="none"/><path d="M104 58c-3-4 3-6 0-10M114 58c-3-4 3-6 0-10" stroke="${ink}" stroke-width="2" fill="none" opacity=".5"/>`;
+ else if(T('午餐|晚餐|吃|麵|便當|飯'))m=`<path d="M40 70h80c0 18-18 28-40 28s-40-10-40-28z" fill="#fff"/><path d="M46 70c8-8 20-10 34-6s24 2 34 6" fill="#F2C14E"/><path d="M98 34l10 40M108 32l8 40" stroke="${ink}" stroke-width="3" stroke-linecap="round"/><path d="M62 50c-4-6 4-8 0-14M78 46c-4-6 4-8 0-14" stroke="${ink}" stroke-width="2" fill="none" opacity=".45"/>`;
+ else if(T('回診|醫院|診'))m=`<rect x="44" y="34" width="72" height="66" rx="4" fill="#fff" opacity=".85"/><path d="M80 44v20M70 54h20" stroke="#5FBFA6" stroke-width="6"/><rect x="72" y="80" width="16" height="20" fill="${ink}" opacity=".5"/><rect x="52" y="74" width="12" height="10" fill="${soft}"/><rect x="96" y="74" width="12" height="10" fill="${soft}"/>`;
+
+ else if(T('散步|健走|走|公園|河|風'))m=`<path d="M0 84c30-14 60-14 90-4s50 6 70-2v42H0z" fill="#7FBF8A" opacity=".85"/><path d="M60 120c10-16 22-26 40-34" stroke="#fff" stroke-width="8" fill="none" opacity=".6"/><path d="M118 82v-22" stroke="${ink}" stroke-width="3"/><circle cx="118" cy="52" r="12" fill="#5E9E6E"/><path d="M24 60c10-6 18-6 26 0" stroke="${ink}" stroke-width="2" fill="none" opacity=".4"/>`;
+ else m=`<path d="M0 86c20-8 40-8 60 0s40 8 60 0 30-6 40-4v38H0z" fill="#fff" opacity=".45"/><path d="M0 98c20-8 40-8 60 0s40 8 60 0 30-6 40-4v26H0z" fill="#fff" opacity=".6"/>`;
+ const orb=night?`<circle cx="128" cy="24" r="10" fill="#F4E9D8"/><circle cx="133" cy="21" r="9" fill="${sky[0]}"/><circle cx="30" cy="20" r="1.4" fill="#fff"/><circle cx="62" cy="12" r="1" fill="#fff"/><circle cx="90" cy="26" r="1.2" fill="#fff"/>`:`<circle cx="${hr<12?30:130}" cy="${hr<16?24:44}" r="14" fill="#fff" opacity=".6"/>`;
+ return `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(n)}的插畫"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".55" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs><rect width="160" height="120" fill="url(#${id})"/>${orb}${m}</svg>`}
+function gallery(info){const mo=info&&info.mo||[],ph=info&&info.ph||[];if(!mo.length&&!ph.length)return '';
+ const items=[...ph.map(p=>({h:p.h,src:p.src})),...mo.map(m=>({h:m[0],n:m[1]}))].sort((a,b)=>a.h.localeCompare(b.h));
+ const near=h=>{let b=mo[0];mo.forEach(m=>{if(Math.abs(mins(m[0])-mins(h))<Math.abs(mins(b[0])-mins(h)))b=m});return b?b[1]:'今天的照片'};
+ return items.map((it,i)=>it.src?`<figure><img src="${it.src}" alt="${esc(it.h)} 拍的照片"><span class="tag">照片</span><figcaption><small>${esc(it.h)}</small>${esc(near(it.h))}</figcaption></figure>`
+  :`<figure>${art(it.h,it.n,i)}<span class="tag">插畫</span><figcaption><small>${esc(it.h)}</small>${esc(it.n)}</figcaption></figure>`).join('')}
+const mins=h=>+h.slice(0,2)*60+ +h.slice(3,5);
+
+/* 首頁一週日記 */
+let wkOff=0;const WD='日一二三四五六';
+function renderWeek(){const n=new Date(),st=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()+wkOff*7),days=[];
+ for(let i=0;i<7;i++)days.push(new Date(st.getFullYear(),st.getMonth(),st.getDate()+i));
+ const e=days[6];$('wkLbl').textContent=`${st.getMonth()+1}/${st.getDate()} – ${e.getMonth()+1}/${e.getDate()}`;$('wkNext').disabled=wkOff>=0;
+ $('wkDays').innerHTML=days.map(d=>{const fut=d>n&&dk(d)!==today(),has=!fut&&dayInfo(d);
+  return `<button data-d="${d.getTime()}" class="${dk(d)===today()?'now':''}${has?' has':''}" ${fut?'disabled':''} aria-label="${d.getMonth()+1}月${d.getDate()}日 星期${WD[d.getDay()]}${has?'，有日記':''}"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><i></i></button>`}).join('');
+ $('wkDays').querySelectorAll('button').forEach(b=>b.onclick=()=>openDay(new Date(+b.dataset.d)))}
+$('wkPrev').onclick=()=>{wkOff--;renderWeek()};$('wkNext').onclick=()=>{if(wkOff<0){wkOff++;renderWeek()}};
+function openDay(d){const isT=dk(d)===today(),info=dayInfo(d);
+ $('ddT').textContent=isT?'今天':`${d.getMonth()+1}月${d.getDate()}日`;$('ddW').textContent=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}・星期${WD[d.getDay()]}`;
+ $('ddMood').textContent=info?(info.mood||'有寫下這一天'):(isT?'今天還沒結束':'這天沒有留下日記');
+ $('ddGal').innerHTML=gallery(info);$('ddGal').hidden=!$('ddGal').innerHTML;$('ddGal').scrollLeft=0;const mo=info&&info.mo||[];$('ddMoments').innerHTML=!$('ddGal').hidden?'':mo.map(m=>`<div class="ddm"><small>${esc(m[0])}</small><span>${esc(m[1])}</span></div>`).join('');$('ddMoments').hidden=!$('ddMoments').innerHTML;
+ $('ddTxt').textContent=info?info.text:(isT?'看完一日回顧後，可以加上今天的照片，寫一篇今天的日記。':'沒有寫也沒關係，休息也是照顧自己的一種方式。');
+ $('ddGo').hidden=!(isT&&!info);$('ddNote').textContent=info&&info.sample?'展示用的範例日記':'';go('dday')}
+$('ddGo').onclick=()=>{stack=['home'];renderScenes();go('review')};
+
+/* 呼吸 */
+function begin(title,sub){$('bTitle').textContent=title;$('bSub').textContent=sub;up=true;f=0;cycles=0;t=0;hintT=4;gKey='';vis(false);
+ $('segs').innerHTML=mode==='story'?SC.map(()=>'<div><i></i></div>').join(''):'';if(stack[stack.length-1]!=='breath')stack.push('breath');show_('breath');startAudio();gate()}
+function startScene(k){mode='story';cur=SC[k];pal=cur;begin(cur.n,'跟著海浪慢慢呼吸，也可以閉上眼睛。')}
+const unlocked=()=>mode==='story'&&cycles>=2;
+function gate(){const st=mode==='story';$('pv').hidden=!st||cur.k===0;$('nx').hidden=!st;$('nx').classList.toggle('locked',st&&!unlocked());$('nx').classList.toggle('open',unlocked());$('nx').setAttribute('aria-label',unlocked()?(cur.k<SC.length-1?'下一個時刻：'+SC[cur.k+1].n:'完成'):'下一個時刻（再 '+(2-cycles)+' 次呼吸）');const g=$('gate');g.style.pointerEvents='none';if(mode!=='story'||show){g.style.opacity=0;g.classList.remove('open');g.tabIndex=-1;return}
+ g.style.opacity=1;const ok=unlocked();g.style.pointerEvents=ok?'auto':'none';g.classList.toggle('open',ok);g.tabIndex=ok?0:-1;
+ g.textContent=ok?(cur.k<SC.length-1?`下一個時刻：${SC[cur.k+1].n}  ›`:'完成了，看看今天的照片  ›'):`再 ${2-cycles} 次呼吸`}
+function next(){if(!unlocked())return;done.add(cur.id);cur.k<SC.length-1?startScene(cur.k+1):finish()}
+function finish(){stopAudio();renderScenes();stack=['home','review','photos'];show_('photos')}
+$('gate').onclick=e=>{e.stopPropagation();if(unlocked())next()};
+$('nx').onclick=e=>{e.stopPropagation();if(unlocked())return next();const b=$('nx');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');$('gate').style.opacity=1;toast(`再 ${2-cycles} 次呼吸，就可以前往下一個時刻`)};
+$('pv').onclick=e=>{e.stopPropagation();if(mode==='story'&&cur.k>0)startScene(cur.k-1)};
+$('zm').onclick=()=>{vis(!show);touchT=t};
+$('wave').onclick=()=>{vis(!show);touchT=t};
+$('end').onclick=e=>{e.stopPropagation();if(mode==='story'&&cycles>=2)done.add(cur.id);stopAudio();vis(false);const to=mode==='story'?'review':stack[stack.length-2]||'home';show_('fin');setTimeout(()=>{renderScenes();stack.pop();show_(to)},2600)};
+function vis(v){show=v;$('ctl').classList.toggle('off',!v);gate()}
+
+/* 秒數滑桿：呼吸畫面與設定頁共用 */
+document.querySelector('.ctl2').innerHTML=document.querySelectorAll('#ctl .sl')[0].outerHTML+document.querySelectorAll('#ctl .sl')[1].outerHTML;
+const sls=[...document.querySelectorAll('.sl')];
+function sync(){sls.forEach(s=>{const v=s.dataset.k==='I'?I:O;s.querySelector('i').style.width=v*10+'%';s.querySelector('span').textContent=(s.dataset.k==='I'?'吸氣 ':'吐氣 ')+v+' 秒';s.setAttribute('aria-valuenow',v)});
+ const w=I+O<6?'節奏很快，覺得頭暈就調慢一點':'';$('warn').textContent=w;$('rhWarn').textContent=w||`每分鐘大約 ${Math.round(60/(I+O)*10)/10} 次呼吸`;$('sRhythm').textContent=`吸 ${I} 吐 ${O}`;S.I=I;S.O=O;save()}
+sls.forEach(s=>{const set=x=>{const r=s.getBoundingClientRect(),v=Math.min(10,Math.max(1,Math.round((x-r.left)/r.width*10)));s.dataset.k==='I'?I=v:O=v;touchT=t;sync()};
+ s.addEventListener('pointerdown',e=>{drag=true;s.setPointerCapture(e.pointerId);set(e.clientX)});
+ s.addEventListener('pointermove',e=>{if(drag)set(e.clientX)});
+ s.addEventListener('pointerup',()=>{drag=false;touchT=t});s.addEventListener('pointercancel',()=>{drag=false});
+ s.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!d)return;e.preventDefault();const k=s.dataset.k,v=Math.min(10,Math.max(1,(k==='I'?I:O)+d));k==='I'?I=v:O=v;touchT=t;sync()})});
+
+/* 背景音：海浪聲跟著呼吸起伏，情境再加一層 */
+function noise(q,ty,Q){const n=A.createBuffer(1,A.sampleRate*4,A.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.04*(Math.random()*2-1))/1.02;d[i]=l*5}
+ const s=A.createBufferSource(),fl=A.createBiquadFilter(),g=A.createGain();s.buffer=n;s.loop=true;fl.type=ty;fl.frequency.value=q;fl.Q.value=Q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(G);s.start();return{s,f:fl,g}}
+function chirp(){const o=A.createOscillator(),g=A.createGain(),n=A.currentTime,q=2200+Math.random()*1300;o.frequency.setValueAtTime(q,n);o.frequency.exponentialRampToValueAtTime(q*1.25,n+.07);o.frequency.exponentialRampToValueAtTime(q*.9,n+.16);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.022,n+.04);g.gain.exponentialRampToValueAtTime(.0001,n+.18);o.connect(g);g.connect(G);o.start();o.stop(n+.2)}
+function startAudio(){try{A=A||new (window.AudioContext||window.webkitAudioContext)();A.resume();if(!G){G=A.createGain();G.gain.value=.5;G.connect(A.destination)}stopAudio();sea=noise(500,'lowpass',.4);
+ if(cur){amb=cur.snd===1?noise(420,'bandpass',1.2):cur.snd===2?noise(900,'bandpass',.5):noise(1800,'highpass',.3);amb.g.gain.value=cur.snd===1?.1:.05}nb=1}catch(e){}}
+function stopAudio(){try{sea&&sea.s.stop();amb&&amb.s.stop()}catch(e){}sea=amb=null}
+
+/* 海浪 */
+const cv=$('wave'),x=cv.getContext('2d');
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d)}
+const ro=new ResizeObserver(size);ro.observe(cv);
+const ro2=new ResizeObserver(()=>document.querySelectorAll('[data-week]').forEach(week));ro2.observe($('app'));
+function lin(y,h,c){const g=x.createLinearGradient(0,y,0,y+h);c.forEach((q,i)=>g.addColorStop(i/2,q));return g}
+function glow(W,H,cx,cy,r,c,a){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(${c},${a})`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.fillRect(0,0,W,H)}
+function paint(b){const W=cv.width,H=cv.height,u=W/360;x.fillStyle=lin(0,H,pal.s);x.fillRect(0,0,W,H);glow(W,H,W*.8,H*.3-b*H*.12,W*.6,pal.f,.38);
+ for(let i=0;i<3;i++){const y=H-(90-i*18)*u-b*(H+(-34+i*18)*u),a=(12-i*1.5)*u,p=t*(.35+i*.12)+i*1.9,fn=()=>{for(let s=0;s<=W;s+=8)x.lineTo(s,y+a*Math.sin(s/(58*u)+p))};
+  x.globalAlpha=[.55,.7,1][i];x.beginPath();x.moveTo(0,H);fn();x.lineTo(W,H);x.fillStyle=lin(y,H*1.1,pal.w[i]);x.fill();x.globalAlpha=1;
+  if(i===2){x.beginPath();fn();x.strokeStyle=`rgba(${pal.f},.8)`;x.lineWidth=3*u;x.stroke()}}
+ glow(W,H,W*(.25+.12*Math.sin(t*.2)),H*(1.1-.38*b),W*.6,'255,255,255',.15)}
+const GUIDE=[
+ ['用鼻子慢慢吸氣','一隻手放在肚子上，感覺它慢慢鼓起來','用嘴巴輕輕吐氣','肚子慢慢消下去，像氣球洩氣'],
+ ['吸氣','讓空氣往下走到肚子，胸口保持不動','吐氣','肩膀放鬆，往下沉'],
+ ['吸氣','不用吸到最滿，舒服就好','吐氣','嘴唇微微收起，慢慢吐完'],
+ ['吸氣','留意空氣進來時，鼻子涼涼的','吐氣','下巴和眉頭也一起放鬆'],
+ ['吸氣','肚子鼓起，背靠著椅子','吐氣','把剛剛那一刻的緊繃，跟著吐出去']];
+let gKey='';
+function guide(){const g=GUIDE[cycles%GUIDE.length],k=cycles+(up?'i':'o');if(k===gKey)return;gKey=k;
+ const el=$('guide');el.style.opacity=0;setTimeout(()=>{el.textContent=up?g[1]:g[3];el.style.opacity=1},300);return up?g[0]:g[2]}
+let gMain='慢慢吸氣';
+const ease=q=>(1-Math.cos(Math.PI*q))/2;
+function loop(n){const d=Math.min((n-last)/1000,.1);last=n;
+ if($('breath').classList.contains('on')){t+=d;f+=d/(up?I:O);
+  if(f>=1){f=0;if(!up){cycles++;gate()}up=!up;if(up&&show&&!drag&&t-touchT>3)vis(false)}
+  const b=up?ease(f):1-ease(f);paint(b);
+  {const m=guide();if(m)gMain=m}$('hint').textContent=t<hintT?'輕按畫面可以調整秒數':gMain;
+  if(mode==='story')[...$('segs').children].forEach((s,i)=>s.firstChild.style.width=(i<cur.k?100:i>cur.k?0:Math.min(1,(cycles+(up?0:.5)+f/2)/2)*100)+'%');
+  if(sea){sea.g.gain.value=.08+.45*b;sea.f.frequency.value=300+700*b;if(cur&&cur.snd===0&&t>nb){chirp();nb=t+.6+Math.random()*2.2}}}
+ requestAnimationFrame(loop)}
+renderScenes();paintPhotos();renderWeek();tab('home');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
