@@ -441,7 +441,7 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 .lock .clock{font-size:84px;font-weight:700;line-height:1}
 .note{margin-top:110px;width:100%;background:#2a2a2a;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px}
 </style>
-<div class="kiosk" id="kiosk" aria-hidden="true"><video id="kv" src="app-demo.mp4" poster="app-demo-poster.jpg" muted playsinline loop preload="auto" aria-label="App 功能演示影片"></video></div>
+<div class="kiosk" id="kiosk" aria-hidden="true"><video id="kv" src="app-demo.mp4" poster="app-demo-poster.jpg" playsinline loop preload="auto" aria-label="App 功能演示影片"></video></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div><h3 id="shT"></h3><div id="shO" style="display:flex;flex-direction:column;gap:8px"></div><button class="btn sec" id="shC">取消</button></div></div>
 <div class="lock" id="lock" role="dialog" aria-label="鎖定畫面通知預覽"><div style="color:#d0d0d0;font-size:17px" id="lkDate"></div><div class="clock" id="lkTime"></div>
   <div class="note"><div style="display:flex;justify-content:space-between;font-size:13px;color:#d0d0d0"><span><i class="dot"></i> 日常</span><span style="color:var(--mute)">現在</span></div><b id="lkText"></b><span class="lbl" id="lkSub"></span>
@@ -698,7 +698,7 @@ function kArm(){clearTimeout(kTimer);if(kOn&&!kEl.classList.contains('on'))kTime
 function kPlay(){if(!kOn)return;clearTimeout(kTimer);
  try{stopAudio()}catch(e){}try{clearTimeout(callT);clearInterval(callT)}catch(e){}try{if(writing)writing.abort()}catch(e){}
  $('sheet').classList.remove('on');$('lock').classList.remove('on');vis&&$('ctl')&&vis(false);
- tab('home');kEl.classList.add('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','false');try{kv.currentTime=0}catch(e){}const p=kv.play();p&&p.catch(()=>{})}
+ tab('home');kEl.classList.add('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','false');try{kv.currentTime=0}catch(e){}kv.muted=false;kv.volume=1;const p=kv.play();p&&p.catch(()=>{kv.muted=true;const q=kv.play();q&&q.catch(()=>{})})}
 function kStop(){kEl.classList.remove('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','true');kv.pause();kArm()}
 function kPaint(){$('sKioskV').textContent=kOn?'開啟中':'關閉';$('sKioskOff').hidden=!kOn}
 kEl.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();kStop()});
