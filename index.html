@@ -252,6 +252,11 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
     <button class="li" id="sKiosk"><b>影片展示模式</b><span id="sKioskV">關閉</span></button>
     <button class="li" id="sSound"><b>聲音測試</b><span>播一段海浪聲</span></button>
   </div>
+  <div class="card" id="sndBox" hidden style="display:flex;flex-direction:column;gap:10px">
+    <b style="font-weight:500">聲音測試</b>
+    <div class="row"><button class="btn sec" id="sndA" style="flex:1">A 網頁音效</button><button class="btn sec" id="sndB" style="flex:1">B 音檔</button><button class="btn sec" id="sndC" style="flex:1">C 影片</button></div>
+    <pre id="sndInfo" style="margin:0;white-space:pre-wrap;font-size:12px;line-height:1.6;color:var(--mute);font-family:ui-monospace,monospace"></pre>
+  </div>
   <p class="small" id="sKioskN">開啟後會播放 App 功能演示影片。觀眾觸碰畫面就回到首頁自由操作，1 分鐘沒有操作會再播放影片。</p>
   <button class="btn sec" id="sKioskOff" hidden>關閉影片展示模式</button>
 </section>
@@ -718,8 +723,18 @@ kEl.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();kStop()}
 $('sKiosk').onclick=()=>{kOn=true;try{localStorage.setItem(KK,'1')}catch(e){}kPaint();kPlay()};
 $('sKioskOff').onclick=()=>{kOn=false;try{localStorage.removeItem(KK)}catch(e){}clearTimeout(kTimer);kPaint();toast('已關閉影片展示模式')};
 kPaint();
-$('sSound').onclick=()=>{unlockAudio();try{const n=noise(700,'lowpass',.6),now=A.currentTime;n.g.gain.setValueAtTime(0,now);n.g.gain.linearRampToValueAtTime(.5,now+1.2);n.g.gain.linearRampToValueAtTime(0,now+3);setTimeout(()=>{try{n.s.stop()}catch(e){}},3200);
- toast(A.state==='running'?'正在播放海浪聲，沒聽到請檢查音量':'聲音被手機擋住了')}catch(e){toast('這台手機不能播放網頁聲音')}};
+const sndLog=[];function sndAdd(t){sndLog.push(t);sndInfo()}
+function sndInfo(){const v=$('kv'),ua=navigator.userAgent,os=/iPhone|iPad/.test(ua)?'iOS '+((ua.match(/OS (\d+)_(\d+)/)||[]).slice(1).join('.')):/Android/.test(ua)?'Android '+((ua.match(/Android ([\d.]+)/)||[])[1]||''):'電腦';
+ $('sndInfo').textContent=[`裝置：${os}・${navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches?'主畫面 App':'瀏覽器'}`,
+  `網頁音效：${A?A.state+'・'+A.sampleRate+'Hz':'尚未建立'}・audioSession：${navigator.audioSession?navigator.audioSession.type:'不支援'}`,
+  `影片：${v.muted?'靜音':'有聲'}・${v.paused?'暫停':'播放中'}・載入 ${v.readyState}/4${v.error?'・錯誤 '+v.error.code:''}`,...sndLog.slice(-4)].join('\n')}
+$('sSound').onclick=()=>{const bx=$('sndBox');bx.hidden=!bx.hidden;unlockAudio();sndInfo()};
+$('sndA').onclick=()=>{unlockAudio();try{const n=noise(700,'lowpass',.6),o=A.createOscillator(),og=A.createGain(),now=A.currentTime;
+  o.frequency.value=440;o.connect(og);og.connect(G);og.gain.setValueAtTime(0,now);og.gain.linearRampToValueAtTime(.25,now+.05);og.gain.linearRampToValueAtTime(0,now+1.5);o.start();o.stop(now+1.6);
+  n.g.gain.setValueAtTime(0,now);n.g.gain.linearRampToValueAtTime(.5,now+1);n.g.gain.linearRampToValueAtTime(0,now+3);setTimeout(()=>{try{n.s.stop()}catch(e){}sndInfo()},3200);
+  sndAdd(`A：已送出（${A.state}）`)}catch(e){sndAdd('A：失敗 '+e.message)}};
+$('sndB').onclick=()=>{const au=new Audio('sound-test.m4a');au.volume=1;const p=au.play();p?p.then(()=>sndAdd('B：播放中')).catch(e=>sndAdd('B：被擋 '+e.name)):sndAdd('B：已送出')};
+$('sndC').onclick=()=>{const v=$('kv');v.muted=false;v.currentTime=20;const p=v.play();p&&p.then(()=>{sndAdd('C：影片播放中（0:20 呼吸段）');setTimeout(()=>{v.pause();sndInfo()},4000)}).catch(e=>sndAdd('C：被擋 '+e.name))};
 
 /* 首頁一週日記 */
 let wkOff=0;const WD='日一二三四五六';
