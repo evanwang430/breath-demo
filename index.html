@@ -250,6 +250,7 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
   <button class="btn sec" id="sReset">重設展示資料</button>
   <div class="list">
     <button class="li" id="sKiosk"><b>影片展示模式</b><span id="sKioskV">關閉</span></button>
+    <button class="li" id="sSound"><b>聲音測試</b><span>播一段海浪聲</span></button>
   </div>
   <p class="small" id="sKioskN">開啟後會播放 App 功能演示影片。觀眾觸碰畫面就回到首頁自由操作，1 分鐘沒有操作會再播放影片。</p>
   <button class="btn sec" id="sKioskOff" hidden>關閉影片展示模式</button>
@@ -481,6 +482,15 @@ let S=JSON.parse(JSON.stringify(DEF));try{const v=JSON.parse(localStorage.getIte
 const save=()=>{try{localStorage.setItem('rehabDemo',JSON.stringify(S))}catch(e){}};
 buildSC();let I=S.I,O=S.O,mode=null,cur=null,pal=NIGHT,up=true,f=0,t=0,last=0,cycles=0,show=false,touchT=-9,drag=false,hintT=0,done=new Set(),stack=['home'],pIdx=0;
 let A=null,G=null,sea=null,amb=null,nb=0;
+/* iPhone 靜音模式下仍播放網頁聲音（iOS 17 以上） */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+/* 第一次觸碰就解鎖聲音：喚醒音訊、預先解鎖影片，之後自動播放才能有聲音 */
+let audioOK=false;
+function unlockAudio(){try{A=A||new (window.AudioContext||window.webkitAudioContext)();if(A.state!=='running')A.resume();if(!G){G=A.createGain();G.gain.value=.5;G.connect(A.destination)}
+  const bf=A.createBuffer(1,1,22050),src=A.createBufferSource();src.buffer=bf;src.connect(A.destination);src.start(0)}catch(e){}
+ if(audioOK)return;audioOK=true;
+ try{const v=document.getElementById('kv');if(v&&v.paused&&!document.getElementById('kiosk').classList.contains('on')){v.muted=true;const p=v.play();p&&p.then(()=>{v.pause();v.muted=false}).catch(()=>{v.muted=false})}}catch(e){}}
+['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 
 /* 畫面與分頁 */
 const TABS=['home','report','people','settings'];
@@ -699,6 +709,8 @@ function kPlay(){if(!kOn)return;clearTimeout(kTimer);
  try{stopAudio()}catch(e){}try{clearTimeout(callT);clearInterval(callT)}catch(e){}try{if(writing)writing.abort()}catch(e){}
  $('sheet').classList.remove('on');$('lock').classList.remove('on');vis&&$('ctl')&&vis(false);
  tab('home');kEl.classList.add('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','false');try{kv.currentTime=0}catch(e){}kv.muted=false;kv.volume=1;const p=kv.play();p&&p.catch(()=>{kv.muted=true;const q=kv.play();q&&q.catch(()=>{})})}
+/* 靜音播放中，如果之後有人碰過畫面，下次播放就恢復聲音 */
+kv.addEventListener('pause',()=>{if(kv.muted&&audioOK)kv.muted=false});
 function kStop(){kEl.classList.remove('on');setTimeout(theme,10);kEl.setAttribute('aria-hidden','true');kv.pause();kArm()}
 function kPaint(){$('sKioskV').textContent=kOn?'開啟中':'關閉';$('sKioskOff').hidden=!kOn}
 kEl.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();kStop()});
@@ -706,6 +718,8 @@ kEl.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();kStop()}
 $('sKiosk').onclick=()=>{kOn=true;try{localStorage.setItem(KK,'1')}catch(e){}kPaint();kPlay()};
 $('sKioskOff').onclick=()=>{kOn=false;try{localStorage.removeItem(KK)}catch(e){}clearTimeout(kTimer);kPaint();toast('已關閉影片展示模式')};
 kPaint();
+$('sSound').onclick=()=>{unlockAudio();try{const n=noise(700,'lowpass',.6),now=A.currentTime;n.g.gain.setValueAtTime(0,now);n.g.gain.linearRampToValueAtTime(.5,now+1.2);n.g.gain.linearRampToValueAtTime(0,now+3);setTimeout(()=>{try{n.s.stop()}catch(e){}},3200);
+ toast(A.state==='running'?'正在播放海浪聲，沒聽到請檢查音量':'聲音被手機擋住了')}catch(e){toast('這台手機不能播放網頁聲音')}};
 
 /* 首頁一週日記 */
 let wkOff=0;const WD='日一二三四五六';
