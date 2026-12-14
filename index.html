@@ -384,7 +384,8 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 .segs{display:flex;gap:5px;margin-bottom:14px}.segs div{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}.segs i{display:block;height:100%;width:0;background:#fff}
 .bt h2{font-size:26px;margin:0 0 6px;font-weight:700}.bt p{margin:0;font-size:13px}
 #hint{position:absolute;left:0;right:0;top:45%;text-align:center;font-size:22px;color:var(--cream);pointer-events:none}
-#guide{position:absolute;left:32px;right:32px;top:calc(45% + 40px);text-align:center;font-size:16px;line-height:1.6;color:rgba(250,238,218,.85);pointer-events:none;transition:opacity .8s;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#guide{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 48px);top:calc(45% + 44px);margin:0;padding:8px 16px;border-radius:18px;background:rgba(12,10,36,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-align:center;font-size:16px;line-height:1.6;color:#FAEEDA;pointer-events:none;transition:opacity .8s}
+#guide:empty{display:none}
 #warn{position:absolute;left:0;right:0;top:52%;text-align:center;font-size:13px;color:var(--cream);pointer-events:none}
 #gate{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 40px);border:0;border-radius:26px;min-height:52px;padding:0 22px;font-size:16px;color:var(--cream);background:transparent;white-space:nowrap;transition:background .3s,opacity .3s}
 #gate.open{background:#1b1838;cursor:pointer}
@@ -759,6 +760,10 @@ function loop(n){const d=Math.min((n-last)/1000,.1);last=n;
  requestAnimationFrame(loop)}
 renderScenes();paintPhotos();renderWeek();tab('home');requestAnimationFrame(loop);
 }
+/* iPhone 主畫面全螢幕：iOS 回報的高度少了狀態列那一截，改用實際螢幕高度 */
+(function(){const app=document.querySelector('.app');if(!app)return;
+ const fit=()=>{if(navigator.standalone&&window.innerWidth<520){const h=Math.max(screen.height,screen.width)>window.innerHeight&&matchMedia('(orientation:portrait)').matches?screen.height:window.innerHeight;app.style.height=h+'px';app.style.bottom='auto';document.documentElement.style.height=document.body.style.height=h+'px'}};
+ fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300))})();
 </script>
 </body>
 </html>
