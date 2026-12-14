@@ -733,7 +733,7 @@ $('sndA').onclick=()=>{unlockAudio();try{const n=noise(700,'lowpass',.6),o=A.cre
   o.frequency.value=440;o.connect(og);og.connect(G);og.gain.setValueAtTime(0,now);og.gain.linearRampToValueAtTime(.25,now+.05);og.gain.linearRampToValueAtTime(0,now+1.5);o.start();o.stop(now+1.6);
   n.g.gain.setValueAtTime(0,now);n.g.gain.linearRampToValueAtTime(.5,now+1);n.g.gain.linearRampToValueAtTime(0,now+3);setTimeout(()=>{try{n.s.stop()}catch(e){}sndInfo()},3200);
   sndAdd(`A：已送出（${A.state}）`)}catch(e){sndAdd('A：失敗 '+e.message)}};
-$('sndB').onclick=()=>{const au=new Audio('sound-test.m4a');au.volume=1;const p=au.play();p?p.then(()=>sndAdd('B：播放中')).catch(e=>sndAdd('B：被擋 '+e.name)):sndAdd('B：已送出')};
+$('sndB').onclick=()=>{const au=new Audio('sound-test.mp3');au.volume=1;const p=au.play();p?p.then(()=>sndAdd('B：播放中')).catch(e=>sndAdd('B：被擋 '+e.name)):sndAdd('B：已送出')};
 $('sndC').onclick=()=>{const v=$('kv');v.muted=false;v.currentTime=20;const p=v.play();p&&p.then(()=>{sndAdd('C：影片播放中（0:20 呼吸段）');setTimeout(()=>{v.pause();sndInfo()},4000)}).catch(e=>sndAdd('C：被擋 '+e.name))};
 
 /* 首頁一週日記 */
