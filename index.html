@@ -95,8 +95,8 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
     <div class="times"><span>早上</span><span>中午</span><span>下午</span><span>晚上</span></div>
     <p class="sub" style="font-size:13px;margin-top:8px">下午比較緊繃，晚上回到平穩。</p>
   </button>
-  <button class="card tap" data-go="sleep"><div style="display:flex;justify-content:space-between"><span class="lbl">昨晚的睡眠</span><span class="lbl">›</span></div>
-    <div class="row" style="margin-top:6px"><div><div class="lbl">睡著</div><div class="big">00:10</div></div><div><div class="lbl">醒來</div><div class="big">07:05</div></div><div><div class="lbl">總共</div><div style="font-size:16px;font-weight:500;margin-top:6px">大約 7 小時</div></div></div></button>
+  <div class="card"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">這週的運動</b><span style="font-size:13px;color:var(--amber)">共 3 次・98 分鐘</span></div><div id="exList" style="margin-top:6px"></div>
+    <p class="small" style="margin-top:6px">在手錶上結束運動後，紀錄會自動同步到這裡。</p></div>
   <div class="row">
     <button class="card tap" id="toBreath"><i class="dot" style="background:#8E5CBC;width:12px;height:12px;margin-bottom:8px"></i><b style="font-weight:500;display:block">呼吸練習</b><span class="lbl" style="font-size:12px">跟著海浪慢慢呼吸</span></button>
     <button class="card tap" data-go="remind"><div class="lbl">下次見面</div><div class="big">12/17</div><div class="lbl" style="font-size:12px">星期四</div></button>
@@ -110,31 +110,43 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 .bars i{width:100%;border-radius:8px;background:var(--mint);opacity:.75}
 .week{position:relative;height:var(--h,150px);margin-top:10px}
 .week .g{position:absolute;left:44px;right:0;height:1px;background:#333}.week .g span{position:absolute;left:-44px;top:-9px;font-size:11px;color:#8e8e8e}
-.week .b{position:absolute;width:14px;border-radius:7px;background:var(--amber);opacity:.5}.week .b.today{opacity:1}
+.week .b{position:absolute;width:14px;border-radius:7px;background:var(--amber);opacity:.5;border:0;padding:0;cursor:pointer}.week .b.today{opacity:1}
+.week .b::before{content:'';position:absolute;inset:-6px -10px}
+.week .d{cursor:pointer}
+.nrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid #2a2a2a;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}.nrow:first-child{border:0}
+.nrow .sc{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;border:2px solid}
+.nrow div{flex:1}.nrow small{display:block;font-size:12px;color:var(--mute)}
+.slscore{display:flex;align-items:center;gap:20px}.slscore svg{width:104px;height:104px;flex:none;transform:rotate(-90deg)}
+.slscore circle{fill:none;stroke-width:10;stroke-linecap:round}.slscore .trk{stroke:#2c2a3e}.slscore .val{transition:stroke-dashoffset .8s}
+.hyp{width:100%;height:120px;margin-top:10px;display:block}.hypx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.stg{display:flex;align-items:center;gap:10px;font-size:14px}.stg i{width:10px;height:10px;border-radius:3px;flex:none}.stg span{width:40px}.stg .bar{flex:1;height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden}.stg .bar b{display:block;height:100%;border-radius:4px}.stg em{font-style:normal;color:var(--mute);white-space:nowrap;text-align:right;font-size:13px;width:118px;flex:none}.stg .bar{min-width:50px}
 .week .d{position:absolute;bottom:-20px;font-size:12px;color:var(--mute)}
 .ex{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #2a2a2a}.ex:first-of-type{border:0}
 .ex b{font-weight:500}.ex div{flex:1}.ex small{display:block;font-size:12px;color:var(--mute)}
 .ico{width:40px;height:40px;border-radius:50%;background:#3a2e10;display:grid;place-items:center;color:var(--amber);flex:none}
 .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
-<section class="scr tab" id="report" aria-label="報告">
-  <h1>報告</h1>
-  <button class="card tap trend" data-review><div style="display:flex;justify-content:space-between"><b style="font-weight:500">今天的身體狀態趨勢</b><span style="font-size:13px;color:var(--mint)">一日回顧 ›</span></div>
-    <svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true"><use href="#tline"/></svg>
-    <div class="times"><span>早上</span><span>中午</span><span>下午</span><span>晚上</span></div>
-    <p class="sub" style="font-size:13px;margin-top:8px">下午比較緊繃，晚上回到平穩。</p></button>
-  <button class="card tap" data-go="sleep"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">一週作息</b><span class="lbl">›</span></div><div class="week" style="--h:120px" data-week></div><div style="height:22px"></div></button>
-  <div class="card"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">這週的運動</b><span style="font-size:13px;color:var(--amber)">共 3 次・98 分鐘</span></div><div id="exList" style="margin-top:6px"></div>
-    <p class="small" style="margin-top:6px">在手錶上結束運動後，紀錄會自動同步到這裡。</p></div>
+<section class="scr tab" id="report" aria-label="睡眠">
+  <h1>睡眠</h1>
+  <div class="card"><div class="lbl">最近 7 天平均</div><div class="row" style="margin-top:6px"><div><div class="lbl">睡著</div><div class="big" id="avBed"></div></div><div><div class="lbl">醒來</div><div class="big" id="avWake"></div></div><div><div class="lbl">每晚</div><div style="font-size:16px;font-weight:500;margin-top:6px" id="avDur"></div></div></div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">一週作息</b><span class="lbl">點一天看細節</span></div><div class="week" style="--h:220px" data-week></div><div style="height:22px"></div></div>
+  <div class="card" style="padding-top:6px"><div id="nightList"></div></div>
   <div class="card"><b style="font-weight:500">昨天的記錄</b><div id="logList" style="margin-top:6px"></div><p class="small">睡前不顯示當天的「想用」記錄，隔天白天才會出現。</p></div>
+  <p class="small">時間與深淺眠都是手錶的估計值，可能會差一些。躺著沒睡著時，也可能被算成睡著。</p>
 </section>
 
-<section class="scr" id="sleep" aria-label="睡眠">
-  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b>睡眠</b></div>
-  <div class="card"><div class="lbl">昨晚的睡眠</div><div class="row" style="margin-top:6px"><div><div class="lbl">睡著</div><div class="big">00:10</div></div><div><div class="lbl">醒來</div><div class="big">07:05</div></div><div><div class="lbl">總共</div><div style="font-size:16px;font-weight:500;margin-top:6px">大約 7 小時</div></div></div></div>
-  <div class="card"><b style="font-weight:500">一週作息</b><div class="week" style="--h:220px" data-week></div><div style="height:22px"></div></div>
-  <div class="card"><b style="font-weight:500">平常的作息</b><p class="sub" style="color:#d0d0d0;margin-top:4px">大約 00:45 睡著，07:20 醒來</p></div>
-  <p class="small">時間是手錶的估計值，可能會差一些。躺著沒睡著時，也可能被算成睡著。</p>
+<section class="scr" id="sleep" aria-label="那一晚的睡眠">
+  <div class="nav"><button class="back" data-back aria-label="返回">‹</button><b id="slT"></b></div>
+  <div class="card slscore"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="trk"/><circle cx="60" cy="60" r="50" class="val" id="slRing"/></svg>
+    <div><div class="lbl">睡眠分數（估計）</div><div style="font-size:44px;font-weight:700;line-height:1.1" id="slScore"></div><div id="slWord" style="font-size:16px;color:var(--cream)"></div></div></div>
+  <div class="card"><div class="row"><div><div class="lbl">睡著</div><div class="big" id="slBed"></div></div><div><div class="lbl">醒來</div><div class="big" id="slWake"></div></div><div><div class="lbl">睡了</div><div style="font-size:16px;font-weight:500;margin-top:6px" id="slDur"></div></div></div></div>
+  <div class="card"><b style="font-weight:500">深淺眠</b>
+    <svg class="hyp" id="slHyp" viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label="一晚的清醒、淺眠、深眠變化"></svg>
+    <div class="hypx"><span id="slX0"></span><span id="slX1"></span></div>
+    <div id="slStages" style="display:flex;flex-direction:column;gap:10px;margin-top:12px"></div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:500">AI 建議</b><span class="lbl" id="slAiBy"></span></div>
+    <p id="slAi" style="margin:8px 0 0;font-size:15px;line-height:1.8;color:#e4e0ec;white-space:pre-wrap" aria-live="polite"></p></div>
+  <p class="small">分數與深淺眠由手錶的動作和心率估計，不是醫療檢查；手錶常會低估深眠。睡不好持續一陣子，可以和醫師或個管師聊聊。</p>
 </section>
 
 <style>
@@ -456,7 +468,7 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 
 <nav class="tabs" id="tabs" aria-label="分頁">
   <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>首頁</button>
-  <button data-tab="report"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>報告</button>
+  <button data-tab="report"><svg viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>睡眠</button>
   <button data-tab="people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 4.4"/></svg>聯絡人</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
 </nav>
@@ -477,7 +489,6 @@ let SC=[];
 function buildSC(){SC=[...BASE,...(S.moments||[]).map((m,i)=>Object.assign({},EXTRA[i%3],{h:m.h,n:m.n,id:m.id,snd:m.snd,own:true}))].sort((a,b)=>a.h.localeCompare(b.h));SC.forEach((s,i)=>s.k=i)}
 const NIGHT={s:['#17173A','#3A2F66','#7A5A8C'],w:[['#5E5AA6','#4B3F86','#3A2F66'],['#54529C','#6A4E9A','#4B3F86'],['#4A5AA0','#6A4E9A','#8A4E80']],f:'217,204,255'};
 const TODO=['早上出門走走','打電話給阿哲','煮一頓晚餐','先跳過'];
-const WEEK=[['一',3.5,10],['二',4.2,10.2],['三',2.8,10],['四',5,10.6],['五',3.3,10.1],['六',4,11.5],['日',3.17,10.08]];
 const EX=[['健走','24 分鐘・2.1 公里','今天 07:30','M13 4a1.5 1.5 0 1 1 0 .1M9 21l2-6 3 2v4M11 15l1-5 3 3h3M12 10l-3 1-1 3'],['籃球','40 分鐘・186 大卡','昨天 19:00','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8'],['重訓','34 分鐘・4 組','週三 18:10','M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12']];
 const LOG=[['14:20','想用','做了呼吸練習・撐過了'],['16:05','身體不舒服','已記錄']];
 const SEED={'媽媽':[['them','今天有吃飯嗎？','昨天 19:42'],['me','有，吃了麵',''],['them','好，早點睡',''],['me','嗯','']],'阿哲':[['them','明天中午一樣老地方？','12:10'],['me','好啊',''],['them','👍','']]};
@@ -515,11 +526,73 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('loc
 
 /* 內容 */
 const hr=new Date().getHours();$('greet').textContent=hr<11?'早安':hr<18?'午安':'晚安';
+/* 睡眠資料：最近 7 晚（展示用，依日期固定產生） */
+const WD7='日一二三四五六',sk=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function rng(seed){let x=seed%2147483647||1;return()=>(x=x*16807%2147483647)/2147483647}
+function night(d){const k=d.getFullYear()*400+d.getMonth()*32+d.getDate(),R=rng(k*7919),isT=sk(d)===sk(new Date());
+ const bed=isT?3.17:2.4+R()*2.6,wake=isT?10.08:Math.min(11.6,bed+5.6+R()*2.6);   // 小時，0 = 21:00
+ const segs=[];let m=0;const tot=Math.round((wake-bed)*60);m+=Math.round(6+R()*14);segs.push([0,m,0]);
+ let c=0;while(m<tot-10){const len=Math.min(tot-m,80+Math.round(R()*25)),deep=Math.max(0,Math.round(len*(c<2?.38:c<3?.18:.05)*(0.7+R()*.5))),l1=Math.round((len-deep)*.55);
+  segs.push([m,l1,1]);if(deep>5)segs.push([m+l1,deep,2]);segs.push([m+l1+deep,len-l1-deep,1]);m+=len;
+  if(R()<.45&&m<tot-15){const aw=3+Math.round(R()*(isT?6:14));segs.push([m,aw,0]);m+=aw}c++}
+ const sum=[0,0,0];segs.forEach(g=>sum[g[2]]+=g[1]);return{d,bed,wake,segs,awake:sum[0],light:sum[1],deep:sum[2],asleep:sum[1]+sum[2],tot}}
+const NIGHTS=[];{const n=new Date();for(let i=6;i>=0;i--)NIGHTS.push(night(new Date(n.getFullYear(),n.getMonth(),n.getDate()-i)))}
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,avBed=avg(NIGHTS.map(n=>n.bed));
+function score(n){const a=n.asleep,sd=a>=420&&a<=540?100:a<420?Math.max(0,100-(420-a)*.45):Math.max(0,100-(a-540)*.4),
+ se=Math.max(0,100-n.awake*1.4),sr=Math.max(0,100-Math.abs(n.bed-avBed)*35);return Math.round(.5*sd+.25*se+.25*sr)}
+const word=sc=>sc>=85?'睡得很好':sc>=70?'睡得不錯':sc>=55?'有點不夠':'比較辛苦';
+const scCol=sc=>sc>=85?'#50e3b4':sc>=70?'#8fd3a6':sc>=55?'#ffb700':'#ff8a7a';
+const clk=h=>{const m=Math.round((21+h)*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const hm=m=>m<60?`${m} 分`:`${Math.floor(m/60)} 小時${m%60?` ${m%60} 分`:''}`;
+const dayLbl=n=>sk(n.d)===sk(new Date())?'昨晚':`${n.d.getMonth()+1}/${n.d.getDate()}（${WD7[n.d.getDay()]}）`;
 function week(el){const H=parseFloat(getComputedStyle(el).getPropertyValue('--h'))||150,W=el.clientWidth||300,step=(W-56)/7,y=h=>h/12*(H-14)+7;
- el.innerHTML=[[0,'21:00'],[6,'03:00'],[12,'09:00']].map(([q,l])=>`<div class="g" style="top:${y(q)}px"><span>${l}</span></div>`).join('')+WEEK.map((d,i)=>`<i class="b${i===6?' today':''}" style="left:${56+i*step}px;top:${y(d[1])}px;height:${y(d[2])-y(d[1])}px"></i><span class="d" style="left:${57+i*step}px">${d[0]}</span>`).join('')}
+ el.innerHTML=[[0,'21:00'],[6,'03:00'],[12,'09:00']].map(([q,l])=>`<div class="g" style="top:${y(q)}px"><span>${l}</span></div>`).join('')+NIGHTS.map((n,i)=>`<button class="b${i===6?' today':''}" data-n="${i}" aria-label="${dayLbl(n)}，${clk(n.bed)} 睡著，${clk(n.wake)} 醒來" style="left:${56+i*step}px;top:${y(n.bed)}px;height:${y(n.wake)-y(n.bed)}px"></button><span class="d" data-n="${i}" style="left:${57+i*step}px">${i===6?'今':WD7[n.d.getDay()]}</span>`).join('');
+ el.querySelectorAll('[data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();openNight(+b.dataset.n)})}
+function renderSleep(){$('avBed').textContent=clk(avBed);$('avWake').textContent=clk(avg(NIGHTS.map(n=>n.wake)));$('avDur').textContent=hm(Math.round(avg(NIGHTS.map(n=>n.asleep))/10)*10);
+ $('nightList').innerHTML=NIGHTS.map((n,i)=>[n,i]).reverse().map(([n,i])=>{const sc=score(n);return `<button class="nrow" data-n="${i}"><span class="sc" style="border-color:${scCol(sc)};color:${scCol(sc)}">${sc}</span><div><b style="font-weight:500">${dayLbl(n)}</b><small>${clk(n.bed)} – ${clk(n.wake)}・睡了 ${hm(n.asleep)}</small></div><span class="lbl">›</span></button>`}).join('');
+ $('nightList').querySelectorAll('.nrow').forEach(b=>b.onclick=()=>openNight(+b.dataset.n))}
+const STG=[['清醒','#F2C14E'],['淺眠','#8EA7E9'],['深眠','#5B4BC4']];
+let slAbort=null;const slCache={};
+function openNight(i){const n=NIGHTS[i],sc=score(n);
+ $('slT').textContent=sk(n.d)===sk(new Date())?'昨晚的睡眠':`${n.d.getMonth()+1}月${n.d.getDate()}日（${WD7[n.d.getDay()]}）醒來`;
+ $('slScore').textContent=sc;$('slScore').style.color=scCol(sc);$('slWord').textContent=word(sc);
+ const C=2*Math.PI*50,rg=$('slRing');rg.style.stroke=scCol(sc);rg.style.strokeDasharray=C;rg.style.strokeDashoffset=C;requestAnimationFrame(()=>requestAnimationFrame(()=>rg.style.strokeDashoffset=C*(1-sc/100)));
+ $('slBed').textContent=clk(n.bed);$('slWake').textContent=clk(n.wake);$('slDur').textContent=hm(n.asleep);
+ const Y=[14,58,100],X=m=>m/n.tot*320;let p='';n.segs.forEach((g,j)=>{p+=(j?'L':'M')+X(g[0]).toFixed(1)+' '+Y[g[2]]+'L'+X(g[0]+g[1]).toFixed(1)+' '+Y[g[2]]});
+ $('slHyp').innerHTML=[0,1,2].map(k=>`<line x1="0" x2="320" y1="${Y[k]}" y2="${Y[k]}" stroke="#2a2a2a" stroke-width="1"/>`).join('')+n.segs.map(g=>`<rect x="${X(g[0]).toFixed(1)}" y="${Y[g[2]]-6}" width="${Math.max(1.5,X(g[1])).toFixed(1)}" height="12" rx="3" fill="${STG[g[2]][1]}"/>`).join('')+`<path d="${p}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/>`;
+ $('slX0').textContent=clk(n.bed);$('slX1').textContent=clk(n.wake);
+ $('slStages').innerHTML=[[0,n.awake],[1,n.light],[2,n.deep]].map(([k,m])=>`<div class="stg"><i style="background:${STG[k][1]}"></i><span>${STG[k][0]}</span><div class="bar"><b style="width:${(m/n.tot*100).toFixed(0)}%;background:${STG[k][1]}"></b></div><em>${hm(m)}・${Math.round(m/n.tot*100)}%</em></div>`).join('');
+ go('sleep');aiSleep(i,n,sc)}
+function tipsFallback(n,sc){const t=[];
+ if(n.asleep<420)t.push(`這晚睡了 ${hm(n.asleep)}，比 7 小時少一點。今晚可以試著比平常早 20 分鐘上床，睡前做一次呼吸練習。`);
+ if(Math.abs(n.bed-avBed)>0.75)t.push(`這晚 ${clk(n.bed)} 睡著，比你平常的 ${clk(avBed)} ${n.bed>avBed?'晚':'早'}了不少。每天差不多時間起床，作息會比較穩。`);
+ if(n.awake>35)t.push('半夜醒來的時間比較長。醒來超過 20 分鐘睡不著時，可以先起身到別的地方，做點安靜的事，想睡了再回床上。');
+ if(!t.length)t.push('這晚睡得滿穩的。保持差不多的上床和起床時間，就是最有用的習慣。');
+ t.push('下午之後少喝咖啡和茶，睡前一小時把手機調暗、放遠一點。');
+ return t.slice(0,3).map(x=>'・'+x).join('\n')}
+async function aiSleep(i,n,sc){if(slAbort)slAbort.abort();const box=$('slAi');
+ if(slCache[i]){box.textContent=slCache[i].t;$('slAiBy').textContent=slCache[i].by;return}
+ const fb=()=>{const t=tipsFallback(n,sc);slCache[i]={t,by:'範例建議'};box.textContent=t;$('slAiBy').textContent='範例建議'};
+ if(!AI){fb();return}
+ slAbort=new AbortController();const sig=slAbort.signal;box.textContent='正在看這一晚的睡眠…';$('slAiBy').textContent='Claude';
+ const prompt=`你是一支陪伴戒癮復元者好好生活的手錶 App。請根據下面這一晚的睡眠估計，給使用者 2 到 3 條今天就能做的小建議。
+資料（手錶估計，不精確）：
+- 睡著 ${clk(n.bed)}，醒來 ${clk(n.wake)}，實際睡了 ${hm(n.asleep)}
+- 清醒 ${n.awake} 分、淺眠 ${n.light} 分、深眠 ${n.deep} 分
+- 睡眠分數 ${sc}/100（App 自己算的，不是醫療標準）
+- 最近 7 天平均 ${clk(avBed)} 睡著，平均睡 ${hm(Math.round(avg(NIGHTS.map(x=>x.asleep))))}
+規則：
+- 繁體中文、台灣口語，語氣溫和，不責備；每條一兩句，用「・」開頭，不要標題
+- 只給生活作息建議（作息時間、光線、咖啡因、睡前呼吸練習、白天活動等）
+- 不提毒品、藥物、劑量或治療，不做診斷，不說「失眠症」等病名
+- 不要過度解讀深眠數字，手錶估計常有誤差
+- 如果分數低於 55，最後一條溫和地說：睡不好持續一陣子，可以和醫師或個管師聊聊`;
+ try{const r=await AI(prompt,{modelTier:'quick',cache:true,signal:sig,onText:({text})=>{box.textContent=text}});const t=(r.text||'').trim();if(!t)throw 0;slCache[i]={t,by:'Claude'};box.textContent=t}
+ catch(e){if(sig.aborted)return;if(e&&e.code==='not_granted')AI=null;fb()}}
+
 $('exList').innerHTML=EX.map(e=>`<div class="ex"><span class="ico"><svg viewBox="0 0 24 24"><path d="${e[3]}"/></svg></span><div><b>${e[0]}</b><small>${e[1]}</small></div><span class="lbl">${e[2]}</span></div>`).join('');
 $('logList').innerHTML=LOG.map(l=>`<div class="ex"><span class="lbl" style="width:44px">${l[0]}</span><div><b>${l[1]}</b><small>${l[2]}</small></div></div>`).join('');
-function render(){document.querySelectorAll('[data-week]').forEach(week);
+function render(){document.querySelectorAll('[data-week]').forEach(week);renderSleep();
  $('pList').innerHTML=S.contacts.map((c,i)=>`<div class="card ct"><span class="ord" style="background:${c.safe?'var(--mint)':'#555'}">${i+1}</span><button class="ct who tap" data-p="${i}" style="border:0;background:none;padding:0;cursor:pointer;flex:1"><span class="av" style="background:${c.c}33;color:${c.c}">${esc(c.n.slice(0,1))}</span><span class="who"><b style="font-weight:${c.unread?700:500}">${esc(c.n)}</b><small style="${c.unread?'color:#fff':''}">${c.st==='已同意'?esc(lastLine(c)):'<span style="color:var(--amber)">等待對方同意</span>'}</small></span>${c.unread?'<i class="dot" style="background:#b98cf5;flex:none"></i>':''}</button><button class="mv" data-up="${i}" aria-label="把${esc(c.n)}往前移">⇅</button></div>`).join('');
  const nSafe=S.contacts.filter(c=>c.safe&&c.st==='已同意').length;$('pNote').textContent=nSafe>=2?'點 ⇅ 可以調整通知順位，手錶上也會同步。':`目前只有 ${nSafe} 位安全網聯絡人已生效，建議至少兩位。`;$('pNote').style.color=nSafe>=2?'':'var(--amber)';
  $('pList').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pIdx=+b.dataset.p;openChat()});
