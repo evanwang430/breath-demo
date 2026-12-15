@@ -113,6 +113,7 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 .week .b{position:absolute;width:14px;border-radius:7px;background:var(--amber);opacity:.5;border:0;padding:0;cursor:pointer}.week .b.today{opacity:1}
 .week .b::before{content:'';position:absolute;inset:-6px -10px}
 .week .d{cursor:pointer}
+.lastn{display:flex;align-items:center;gap:16px;text-align:left}.lastn .sc{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:700;border:3px solid;flex:none}
 .nrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid #2a2a2a;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}.nrow:first-child{border:0}
 .nrow .sc{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;border:2px solid}
 .nrow div{flex:1}.nrow small{display:block;font-size:12px;color:var(--mute)}
@@ -128,9 +129,8 @@ h1{font-size:30px;line-height:1.1;margin:8px 0 0;font-weight:700}
 </style>
 <section class="scr tab" id="report" aria-label="睡眠">
   <h1>睡眠</h1>
-  <div class="card"><div class="lbl">最近 7 天平均</div><div class="row" style="margin-top:6px"><div><div class="lbl">睡著</div><div class="big" id="avBed"></div></div><div><div class="lbl">醒來</div><div class="big" id="avWake"></div></div><div><div class="lbl">每晚</div><div style="font-size:16px;font-weight:500;margin-top:6px" id="avDur"></div></div></div></div>
+  <button class="card tap lastn" id="lastN"><div class="sc" id="lnSc"></div><div style="flex:1"><div style="display:flex;justify-content:space-between"><span class="lbl">昨晚的睡眠分數（估計）</span><span class="lbl">›</span></div><div id="lnWord" style="font-size:18px;font-weight:500;margin-top:2px"></div><div class="lbl" id="lnTime" style="margin-top:2px"></div></div></button>
   <div class="card"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">一週作息</b><span class="lbl">點一天看細節</span></div><div class="week" style="--h:220px" data-week></div><div style="height:22px"></div></div>
-  <div class="card" style="padding-top:6px"><div id="nightList"></div></div>
   <div class="card"><b style="font-weight:500">昨天的記錄</b><div id="logList" style="margin-top:6px"></div><p class="small">睡前不顯示當天的「想用」記錄，隔天白天才會出現。</p></div>
   <p class="small">時間與深淺眠都是手錶的估計值，可能會差一些。躺著沒睡著時，也可能被算成睡著。</p>
 </section>
@@ -548,9 +548,8 @@ const dayLbl=n=>sk(n.d)===sk(new Date())?'昨晚':`${n.d.getMonth()+1}/${n.d.get
 function week(el){const H=parseFloat(getComputedStyle(el).getPropertyValue('--h'))||150,W=el.clientWidth||300,step=(W-56)/7,y=h=>h/12*(H-14)+7;
  el.innerHTML=[[0,'21:00'],[6,'03:00'],[12,'09:00']].map(([q,l])=>`<div class="g" style="top:${y(q)}px"><span>${l}</span></div>`).join('')+NIGHTS.map((n,i)=>`<button class="b${i===6?' today':''}" data-n="${i}" aria-label="${dayLbl(n)}，${clk(n.bed)} 睡著，${clk(n.wake)} 醒來" style="left:${56+i*step}px;top:${y(n.bed)}px;height:${y(n.wake)-y(n.bed)}px"></button><span class="d" data-n="${i}" style="left:${57+i*step}px">${i===6?'今':WD7[n.d.getDay()]}</span>`).join('');
  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();openNight(+b.dataset.n)})}
-function renderSleep(){$('avBed').textContent=clk(avBed);$('avWake').textContent=clk(avg(NIGHTS.map(n=>n.wake)));$('avDur').textContent=hm(Math.round(avg(NIGHTS.map(n=>n.asleep))/10)*10);
- $('nightList').innerHTML=NIGHTS.map((n,i)=>[n,i]).reverse().map(([n,i])=>{const sc=score(n);return `<button class="nrow" data-n="${i}"><span class="sc" style="border-color:${scCol(sc)};color:${scCol(sc)}">${sc}</span><div><b style="font-weight:500">${dayLbl(n)}</b><small>${clk(n.bed)} – ${clk(n.wake)}・睡了 ${hm(n.asleep)}</small></div><span class="lbl">›</span></button>`}).join('');
- $('nightList').querySelectorAll('.nrow').forEach(b=>b.onclick=()=>openNight(+b.dataset.n))}
+function renderSleep(){const i=6,n=NIGHTS[i],sc=score(n),c=scCol(sc);$('lnSc').textContent=sc;$('lnSc').style.color=c;$('lnSc').style.borderColor=c;
+ $('lnWord').textContent=word(sc);$('lnTime').textContent=`${clk(n.bed)} – ${clk(n.wake)}・睡了 ${hm(n.asleep)}`;$('lastN').onclick=()=>openNight(i)}
 const STG=[['清醒','#F2C14E'],['淺眠','#8EA7E9'],['深眠','#5B4BC4']];
 let slAbort=null;const slCache={};
 function openNight(i){const n=NIGHTS[i],sc=score(n);
